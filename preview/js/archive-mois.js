@@ -164,7 +164,7 @@ function _pageAutonome(titre, corps, style) {
     + '<title>' + esc(titre) + '</title>' + (style || '') + '</head><body>' + corps + '</body></html>';
 }
 function _horodatageLisible(d) {
-  return d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('fr-FR', { timeZone: 'Africa/Abidjan' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Abidjan' });
 }
 /** « 10h15 » ; pour une garde après minuit, la date réelle : « 02h10 le 04/09 ». */
 function _heureDe(ts, jourService) {

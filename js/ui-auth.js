@@ -591,7 +591,7 @@ async function checkNewConnexions(allowNotify) {
       _lastNotifiedConnTs = newest;
       const d = fresh[0];
       const msg = (d.username || d.details?.user || '?') + ' — ' + (d.action === 'login' ? 'connexion' : 'déconnexion')
-        + ' à ' + new Date(d.ts).toLocaleTimeString('fr-FR') + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : '');
+        + ' à ' + new Date(d.ts).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Abidjan' }) + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : '');
       toast('🔔 ' + msg, 'ok');
       try {
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted')
@@ -678,7 +678,7 @@ async function checkNewAnomalies(allowNotify) {
       const neuves = autres.filter(e => e.ts > _lastNotifiedAnoTs);
       _lastNotifiedAnoTs = recent;
       const d = neuves[0], det = d.details || {};
-      const msg = (d.username || '?') + ' à ' + new Date(det.heure_poste || d.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      const msg = (d.username || '?') + ' à ' + new Date(det.heure_poste || d.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Abidjan' })
         + ' — ' + (det.message || '') + (neuves.length > 1 ? ' (+' + (neuves.length - 1) + ')' : '');
       toast('⚠️ Anomalie : ' + msg, '');
       try {

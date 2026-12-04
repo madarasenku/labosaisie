@@ -505,7 +505,7 @@ async function buildRecordPrintHTMLLegacy(r) {
           </div>
         </div>
         <div class="print-meta">
-          Édité le ${now.toLocaleDateString('fr-FR')} à ${now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}<br>
+          Édité le ${now.toLocaleDateString('fr-FR',{timeZone: 'Africa/Abidjan'})} à ${now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone: 'Africa/Abidjan'})}<br>
           CPMI de Grand-Bassam<br>
           <span style="font-size:6.5pt;font-weight:700;color:#111">Réf. ${refDoc || record?.patient?.ref_doc || '—'}</span>
         </div>
@@ -1139,7 +1139,7 @@ async function printReceipt(id, signataire) {
   const qrUrl = await generateQRDataURL(qrText, 90);
 
   const receiptNum = String(record.id).padStart(6, '0');
-  const dateHeure = now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'});
+  const dateHeure = now.toLocaleDateString('fr-FR', {timeZone: 'Africa/Abidjan'}) + ' ' + now.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit',timeZone: 'Africa/Abidjan'});
 
   // Infos de paiement (montant reçu, monnaie) si le dossier a été encaissé
   const payInfos = p.paiement_infos || {};
