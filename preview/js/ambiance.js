@@ -29,12 +29,12 @@
     if (!hero) return;
     hero.hidden = (vue === 'accueil');
     const now = new Date();
-    const h = now.getHours();
+    const h = now.getUTCHours();   // ✅ v13.274 — heure d'Abidjan, comme le poste affiché
     const nom = (typeof _currentUser !== 'undefined' && _currentUser && _currentUser.username) || '';
     $('pp-hero-hello').textContent = (h >= 5 && h < 18 ? 'Bonjour' : 'Bonsoir') + (nom ? ', ' + nom : '');
     const t = VUES[vue] || VUES.saisie;
     $('pp-hero-titre').textContent = t[0];
-    const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Abidjan' });
     $('pp-hero-sub').textContent = date.charAt(0).toUpperCase() + date.slice(1) + ' · ' + t[1];
     // Poste en cours : permanence 8h–16h30, sinon garde (une garde = une journée).
     let garde = false, libelle = 'Permanence · 8 h – 16 h 30';
@@ -48,7 +48,7 @@
     $('pp-hero-poste-txt').textContent = libelle;
     $('pp-hero-ic').innerHTML = garde ? LUNE : SOLEIL;
     hero.classList.toggle('est-garde', garde);
-    const hh = String(h).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
+    const hh = String(h).padStart(2, '0'), mm = String(now.getUTCMinutes()).padStart(2, '0');
     $('pp-hero-clock').innerHTML = hh + '<i>:</i>' + mm;
   }
 

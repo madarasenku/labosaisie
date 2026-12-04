@@ -230,11 +230,11 @@ function majListesHistorique() {
 //     serveur et figé : une correction ultérieure ne le déplace pas), avec le
 //     délai écoulé depuis l'enregistrement.
 //   Un jour différent de celui de la ligne au-dessus est précisé, pour ne pas tromper.
-function _jourLocal(t) {
-  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+function _jourLocal(t) {   // ✅ v13.274 — heure d'Abidjan (la version de cloture-caisse.js, chargée après, fait foi)
+  return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0');
 }
 function _instant(v) { const t = v ? new Date(v) : null; return (t && !isNaN(t.getTime())) ? t : null; }
-function _hm(t) { return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); }
+function _hm(t) { return String(t.getUTCHours()).padStart(2, '0') + ':' + String(t.getUTCMinutes()).padStart(2, '0'); }   // heure d'Abidjan
 function _quand(t, jourRef) {
   const jour = _jourLocal(t);
   return (jourRef && jour !== jourRef) ? 'le ' + jour.split('-').reverse().join('/') + ' à ' + _hm(t) : _hm(t);

@@ -143,11 +143,11 @@ function _accueilFill() {
   const hello = document.getElementById('kio-hello');
   if (hello) {
     const nom = (typeof _currentUser !== 'undefined' && _currentUser && _currentUser.username) || '';
-    const h = new Date().getHours();
+    const h = new Date().getUTCHours();   // ✅ v13.274 — heure d'Abidjan
     hello.textContent = nom ? ((h >= 5 && h < 18 ? 'Bonjour ' : 'Bonsoir ') + nom + ' 👋') : 'Tableau de bord';
   }
   const dEl = document.getElementById('kio-date');
-  if (dEl) { try { dEl.textContent = new Date().toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' }); } catch (e) {} }
+  if (dEl) { try { dEl.textContent = new Date().toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone: 'Africa/Abidjan' }); } catch (e) {} }
   // ✅ v13.245 — La tuile décrit ce que le profil trouve réellement derrière.
   const subComptes = document.getElementById('kio-comptes-sub');
   if (subComptes) subComptes.textContent = (isResponsable() && !isAdmin())

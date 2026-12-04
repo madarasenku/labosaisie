@@ -170,9 +170,10 @@ function _horodatageLisible(d) {
 function _heureDe(ts, jourService) {
   const d = new Date(ts);
   if (isNaN(d)) return '';
-  const h = String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0');
+  // ✅ v13.274 — Heure d'Abidjan (champs UTC), pas celle de l'appareil.
+  const h = String(d.getUTCHours()).padStart(2, '0') + 'h' + String(d.getUTCMinutes()).padStart(2, '0');
   return (jourService && _jourLocal(d) !== jourService)
-    ? h + ' le ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') : h;
+    ? h + ' le ' + String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') : h;
 }
 
 // Compte rendu : à l'écran, une feuille lisible ; à l'impression, EXACTEMENT
@@ -872,6 +873,6 @@ function moisServiceLigne(f) {
   jour = jour.slice(0, 10);
   // ✅ v13.271 — Recul d'un jour seulement si le dossier porte la date du jour
   //   d'enregistrement (même règle que posteInfoDossier et jour_dossier).
-  if (d && !isNaN(d) && d.getHours() < 8 && jour === _jourLocal(d)) jour = _jourPlus(jour, -1);
+  if (d && !isNaN(d) && d.getUTCHours() < 8 && jour === _jourLocal(d)) jour = _jourPlus(jour, -1);   // heure d'Abidjan
   return jour.slice(0, 7);
 }

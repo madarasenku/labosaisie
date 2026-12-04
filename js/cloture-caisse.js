@@ -20,14 +20,17 @@
    Chargé en script classique — voir le commentaire d'index.html.
    ═══════════════════════════════════════════════════════════════ */
 
-/** Date du jour au format AAAA-MM-JJ, en heure LOCALE.
- *  Pas toISOString() : à Abidjan comme ailleurs, il décale d'un jour selon
- *  l'heure à laquelle on clôture. Une clôture datée de la veille est pire
- *  qu'une clôture absente. */
+/** Date du jour au format AAAA-MM-JJ, en HEURE D'ABIDJAN.
+ *  ✅ v13.274 — Le laboratoire vit à l'heure d'Abidjan (UTC+0, sans heure d'été),
+ *  quel que soit le fuseau de l'appareil : les champs UTC de l'instant SONT
+ *  l'heure d'Abidjan. Avant, on lisait l'heure de l'appareil : un observateur à
+ *  l'étranger (UTC+1 l'hiver en France) voyait des dossiers saisis à 16h11
+ *  passer en « garde » (permanence 80 500 au lieu de 90 000), et la journée de
+ *  service basculait à 07h00 ou 09h00 pour lui. */
 function _jourLocal(d) {
   const x = d || new Date();
   const p = n => String(n).padStart(2, '0');
-  return x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate());
+  return x.getUTCFullYear() + '-' + p(x.getUTCMonth() + 1) + '-' + p(x.getUTCDate());
 }
 
 function _fcfa(n) { return (Number(n) || 0).toLocaleString('fr-FR') + ' FCFA'; }
@@ -100,7 +103,7 @@ const POSTE_PERM_DEBUT_MIN = 8 * 60;        // 08h00
 const POSTE_PERM_FIN_MIN   = 16 * 60 + 30;  // 16h30 = début de la garde
 function _minutesDuJour(ts) {
   const d = new Date(ts);
-  return isNaN(d.getTime()) ? null : d.getHours() * 60 + d.getMinutes();
+  return isNaN(d.getTime()) ? null : d.getUTCHours() * 60 + d.getUTCMinutes();   // heure d'Abidjan
 }
 function posteDepuisHeure(ts) {
   if (!ts) return 'Garde';
@@ -108,16 +111,15 @@ function posteDepuisHeure(ts) {
   if (m === null) return 'Garde';
   return (m >= POSTE_PERM_DEBUT_MIN && m < POSTE_PERM_FIN_MIN) ? 'Permanence' : 'Garde';
 }
-/** Décale une date AAAA-MM-JJ de n jours (midi : à l'abri des changements d'heure). */
+/** Décale une date AAAA-MM-JJ de n jours (calcul en UTC : indépendant du fuseau de l'appareil). */
 function _jourPlus(jour, n) {
-  const d = new Date(jour + 'T12:00:00');
-  d.setDate(d.getDate() + n);
-  return _jourLocal(d);
+  const [a, m, j] = String(jour).split('-').map(Number);
+  return _jourLocal(new Date(Date.UTC(a, m - 1, j + n)));
 }
 /** Journée de SERVICE en cours : avant 08h00, on est encore dans la garde de la veille. */
 function _jourServiceCourant() {
   const n = new Date();
-  return n.getHours() * 60 + n.getMinutes() < POSTE_PERM_DEBUT_MIN ? _jourPlus(_jourLocal(n), -1) : _jourLocal(n);
+  return n.getUTCHours() * 60 + n.getUTCMinutes() < POSTE_PERM_DEBUT_MIN ? _jourPlus(_jourLocal(n), -1) : _jourLocal(n);
 }
 /** Poste + journée de service d'un dossier.
  *    { poste, jour, fin } — pour une garde, `jour` = jour où elle commence et
@@ -567,8 +569,8 @@ function imprimerCloture() {
 
     + '<div style="margin-top:18px;font-size:8pt;color:#555;text-align:center;'
     + 'border-top:1px solid #ccc;padding-top:6px">'
-    + 'Édité le ' + now.toLocaleDateString('fr-FR') + ' à '
-    + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    + 'Édité le ' + now.toLocaleDateString('fr-FR', { timeZone: 'Africa/Abidjan' }) + ' à '
+    + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Abidjan' })
     + ' par ' + escHTML(_currentUser?.username || '?')
     + ' · Document interne du laboratoire CPMI Grand-Bassam</div>';
 

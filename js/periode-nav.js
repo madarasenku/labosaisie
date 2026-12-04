@@ -38,7 +38,9 @@ function _lundiDe(d) {
  * @param {number} decalage 0 = en cours, -1 = précédente, …
  */
 function calcPlagePeriode(periode, decalage) {
-  const now = new Date();
+  // ✅ v13.274 — « Aujourd'hui », « cette semaine », « ce mois » : à l'heure d'Abidjan.
+  const u = new Date();
+  const now = new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
   decalage = decalage || 0;
 
   if (periode === 'jour') {
