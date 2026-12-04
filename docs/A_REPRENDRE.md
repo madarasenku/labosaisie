@@ -15,6 +15,8 @@ Points mis en attente le 27/10/2026, à la demande de l'administrateur.
 - [ ] Régénérer le SQL d'installation des bases clientes : celui de la v13.266 n'a pas
       les fonctions de la v13.268–269 (archive notée, suppression d'un mois archivé)
       ni la règle corrigée de la journée de service (jour_dossier, v13.271).
+- [ ] Reporter la v13.274 (heure d'Abidjan pour tous les appareils) dans les sites clients,
+      à leur prochaine mise à jour (aucun SQL : tout est dans les fichiers du site).
 
 - [ ] Reporter aussi les corrections de la v13.270 (refus du serveur lus, file hors ligne)
       dans les sites clients, restés en v13.266, à leur prochaine mise à jour.

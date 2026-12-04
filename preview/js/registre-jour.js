@@ -366,8 +366,8 @@ function _regPageImprimable(sec, jour, now, derniere) {
     + '<div class="print-footer-content">'
     + '<div class="print-sig-box"><div class="print-sig-label">Le biologiste / technicien</div><div class="print-sig-zone"></div></div>'
     + '<div class="print-sig-box"><div class="print-sig-label">Le responsable</div><div class="print-sig-zone"></div></div>'
-    + '<div class="print-meta">Édité le ' + now.toLocaleDateString('fr-FR')
-    + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    + '<div class="print-meta">Édité le ' + now.toLocaleDateString('fr-FR', { timeZone: 'Africa/Abidjan' })
+    + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Abidjan' })
     + '<br>par ' + esc((typeof _currentUser !== 'undefined' && _currentUser && _currentUser.username) || '?') + '</div>'
     + '</div>'
     + '<div class="print-confidential">Document interne du laboratoire CPMI Grand-Bassam</div>'

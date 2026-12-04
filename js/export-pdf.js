@@ -597,7 +597,7 @@ async function buildPDF(r, analyses) {
   // ✅ v13.35 — Ligne méta avec UUID
   const _refDoc = getOrCreateRef(r);
   const _techName = ((typeof nomTechnicien === 'function' ? nomTechnicien() : (_currentUser?.username || '')) || '—').toUpperCase();
-  doc.text('Édité le ' + now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) + '  ·  CPMI DE GRAND-BASSAM  ·  Réf. ' + _refDoc, MARGIN, y);
+  doc.text('Édité le ' + now.toLocaleDateString('fr-FR',{timeZone: 'Africa/Abidjan'}) + ' à ' + now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone: 'Africa/Abidjan'}) + '  ·  CPMI DE GRAND-BASSAM  ·  Réf. ' + _refDoc, MARGIN, y);
   // ✅ v13.156 — Montant en gras sur sa propre ligne (comme le modèle Excel).
   //   Forfait BPN = 20 000 (affichage CR seulement). Espace fine remplacée par
   //   une espace normale (l'espace insécable fine sort mal en PDF Helvetica).
@@ -968,7 +968,7 @@ async function construireRapportMensuel(mois, annee) {
   doc.setTextColor(0, 0, 0); doc.setFontSize(18); doc.setFont(undefined, 'bold');
   doc.text(MOIS_FR[mois - 1] + ' ' + annee, W / 2, 85, { align: 'center' });
   doc.setFontSize(10); doc.setFont(undefined, 'normal'); doc.setTextColor(120, 120, 120);
-  doc.text('Généré le ' + new Date().toLocaleDateString('fr-FR') + ' à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), W / 2, 95, { align: 'center' });
+  doc.text('Généré le ' + new Date().toLocaleDateString('fr-FR', { timeZone: 'Africa/Abidjan' }) + ' à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Abidjan' }), W / 2, 95, { align: 'center' });
   doc.setTextColor(0, 0, 0);
 
   // Statistiques globales
