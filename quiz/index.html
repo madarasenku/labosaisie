@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Exercices Prépa D.E. AS2</title>
 <style>
-:root{--bg:#f5f3ee;--surface:#fff;--fg:#1b2420;--muted:#5c6a64;--line:#e4ded3;--accent:#0f766e;--accent-weak:#d9ebe8;--good:#15803d;--good-weak:#ddf0e3;--bad:#b4231f;--bad-weak:#f6dcda;--warn:#a16207;--warn-weak:#fbf0d6;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#13181a;--surface:#1c2225;--fg:#e8ece9;--muted:#9aa7a1;--line:#2c3439;--accent:#45bdae;--accent-weak:#123a36;--good:#4cc46f;--good-weak:#15301f;--bad:#f08d86;--bad-weak:#3a1c1b;--warn:#e0b44c;--warn-weak:#352a12;color-scheme:dark}}
+:root{--bg:#f5f3ee;--surface:#fff;--fg:#1b2420;--muted:#5c6a64;--line:#e4ded3;--accent:#0f766e;--accent-weak:#d9ebe8;--good:#15803d;--good-weak:#ddf0e3;--bad:#b4231f;--bad-weak:#f6dcda;--warn:#a16207;--warn-weak:#fbf0d6;--lock:#ece8e0;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#13181a;--surface:#1c2225;--fg:#e8ece9;--muted:#9aa7a1;--line:#2c3439;--accent:#45bdae;--accent-weak:#123a36;--good:#4cc46f;--good-weak:#15301f;--bad:#f08d86;--bad-weak:#3a1c1b;--warn:#e0b44c;--warn-weak:#352a12;--lock:#22292c;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.5;font-size:15px}
 a{color:var(--accent)}
@@ -18,18 +18,31 @@ header .wrap{padding-top:0;padding-bottom:0;display:flex;justify-content:space-b
 h1{font-size:18px;margin:2px 0 0}
 .score{font-size:13px;color:var(--muted);text-align:right}
 .score b{display:block;font-size:20px;color:var(--fg);font-variant-numeric:tabular-nums}
+.who{font-size:13px;color:var(--muted);text-align:right}
+.who b{color:var(--fg)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
 .intro{color:var(--muted);font-size:13.5px;margin:16px 0}
 .back{font-size:13px;text-decoration:none;font-weight:600}
 .menu{display:grid;gap:10px;margin:10px 0 28px}
 .day{font-size:15px;margin:22px 0 0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:80px}
 .day span{font-size:12.5px;font-weight:400;color:var(--muted)}
+.day.locked{color:var(--muted)}
+.lockmsg{font-size:13px;color:var(--muted);background:var(--lock);border-radius:10px;padding:10px 12px;margin:10px 0 0}
 .card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:var(--fg)}
-.card:hover,.card:focus-visible{border-color:var(--accent)}
+a.card:hover,a.card:focus-visible{border-color:var(--accent)}
+.card.off{background:var(--lock);color:var(--muted)}
+.card.done{border-color:var(--good)}
 .card .t{font-weight:700;font-size:16px}.card .s{color:var(--muted);font-size:13px}
 .card .go{font-weight:700;color:var(--accent);white-space:nowrap}
-.field{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;display:flex;flex-direction:column;gap:6px}
+.card.off .go{color:var(--muted);font-weight:600}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.pill.ok{background:var(--good-weak);color:var(--good)}
+.pill.ko{background:var(--warn-weak);color:var(--warn)}
+.chip.off{color:var(--muted);background:var(--lock)}
+.field{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;display:flex;flex-direction:column;gap:8px}
 .field label{font-weight:600;font-size:13px}
 .field input{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg)}
+.field .hint{font-size:12.5px;color:var(--muted)}
 .q{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;margin:13px 0}
 .num{font-size:12px;font-weight:700;color:var(--accent)}
 .tag{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:8px}
@@ -53,8 +66,13 @@ button,.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;paddi
 .btn.ghost{background:var(--surface);color:var(--fg);border-color:var(--line)}
 button:disabled{opacity:.5;cursor:default}
 .result{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;text-align:center}
+.result.ok{border-color:var(--good)}
 .result .big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
 .result .sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.result .state{font-weight:700;margin-top:8px}
+.result.ok .state{color:var(--good)}
+.result .state.ko{color:var(--warn)}
+.unlock{margin-top:12px;background:var(--good-weak);color:var(--good);border-radius:10px;padding:10px 12px;font-weight:700}
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border:1px solid var(--line)}
 th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line)}
@@ -75,6 +93,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 <script>
 (function(){
   var API = 'https://ftwsxdivwoczsreiohok.supabase.co/functions/v1/quiz';
+  var NOM_KEY = 'quiz_as2_nom';
   var params = new URLSearchParams(location.search);
   var head = document.getElementById('head');
   var main = document.getElementById('main');
@@ -91,14 +110,16 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
   }
   function clear(n){ while (n.firstChild) n.removeChild(n.firstChild); }
   function getJSON(qs){
-    return fetch(API + qs).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'Erreur'); return d; }); });
+    return fetch(API + qs).then(function(r){ return r.json().then(function(d){ if (!r.ok){ var e = new Error(d.error || 'Erreur'); e.data = d; throw e; } return d; }); });
   }
+  function getNom(){ try { return (localStorage.getItem(NOM_KEY) || '').trim(); } catch(e){ return window.__nom || ''; } }
+  function setNom(v){ window.__nom = v; try { if (v) localStorage.setItem(NOM_KEY, v); else localStorage.removeItem(NOM_KEY); } catch(e){} }
+  function dayOf(slug){ var m = /^j(\d+)-/.exec(slug || ''); return m ? Number(m[1]) : 0; }
   function showError(msg){
     clear(main);
     main.appendChild(el('p', {class:'err', text: msg}));
     main.appendChild(el('p', {}, [el('a', {href:'./', text:'← Retour aux matières'})]));
   }
-  function dayOf(slug){ var m = /^j(\d+)-/.exec(slug || ''); return m ? m[1] : '?'; }
   function setHead(kicker, title, right, backLink){
     clear(head);
     var left = el('div');
@@ -108,32 +129,75 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
     head.appendChild(left);
     if (right) head.appendChild(right);
   }
+  function whoBox(){
+    var b = el('button', {type:'button', class:'linkbtn', text:'Changer'});
+    b.addEventListener('click', function(){ setNom(''); location.href = './'; });
+    return el('div', {class:'who'}, ['Élève : ', el('b', {text:getNom()}), ' · ', b]);
+  }
+
+  /* ---------- Saisie du nom (une seule fois) ---------- */
+  function askName(next){
+    setHead('Prépa D.E. 2026 · AS2', 'Exercices — Jours 1 à 6');
+    clear(main);
+    main.appendChild(el('p', {class:'intro'}, ['Les jours se débloquent un par un : il faut au moins ', el('b', {text:'80 %'}), ' dans chaque matière d\'un jour pour ouvrir le jour suivant. Une fois ouvert, un jour reste accessible.']));
+    var input = el('input', {id:'nom', type:'text', autocomplete:'name', placeholder:'Ex. Konan Aya'});
+    var err = el('p', {class:'err'});
+    var btn = el('button', {type:'submit', text:'Continuer'});
+    var form = el('form', {class:'field'}, [
+      el('label', {for:'nom', text:'Ton nom et prénom'}), input,
+      el('span', {class:'hint', text:'Écris-le toujours de la même façon : c\'est ce nom qui garde ta progression, même sur un autre téléphone.'}),
+      err, el('div', {}, [btn])
+    ]);
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var v = input.value.trim().replace(/\s+/g, ' ');
+      if (v.length < 3){ err.textContent = 'Écris ton nom et prénom.'; input.focus(); return; }
+      setNom(v); next();
+    });
+    main.appendChild(form);
+    input.focus();
+  }
 
   /* ---------- Menu ---------- */
   function menu(){
-    setHead('Prépa D.E. 2026 · AS2', 'Exercices — Jours 1 à 6');
-    getJSON('?api=menu').then(function(list){
+    var nom = getNom();
+    if (!nom) return askName(menu);
+    setHead('Prépa D.E. 2026 · AS2', 'Exercices — Jours 1 à 6', whoBox());
+    Promise.all([getJSON('?api=menu'), getJSON('?api=progress&nom=' + encodeURIComponent(nom))]).then(function(res){
+      var list = res[0], prog = res[1], seuil = prog.seuil || 80;
       clear(main);
-      main.appendChild(el('p', {class:'intro'}, ['Choisis un jour puis une matière. À la fin, appuie sur ', el('b', {text:'Corriger'}), ' : tu vois ton score et les bonnes réponses, et ton résultat est enregistré.']));
+      main.appendChild(el('p', {class:'intro'}, ['Une matière est validée à partir de ', el('b', {text: seuil + ' %'}), '. Valide toutes les matières d\'un jour pour débloquer le suivant.']));
       if (!list.length){ main.appendChild(el('p', {text:'Aucun exercice disponible pour le moment.'})); return; }
       var groups = [], byDay = {};
-      list.forEach(function(q){
-        var d = dayOf(q.slug);
-        if (!byDay[d]){ byDay[d] = []; groups.push(d); }
-        byDay[d].push(q);
-      });
+      list.forEach(function(q){ var d = dayOf(q.slug); if (!byDay[d]){ byDay[d] = []; groups.push(d); } byDay[d].push(q); });
+      var open = {}; (prog.unlocked || []).forEach(function(d){ open[d] = true; });
+
       var nav = el('nav', {class:'filters', 'aria-label':'Jours'});
-      groups.forEach(function(d){ nav.appendChild(el('a', {class:'chip', href:'#jour-' + d, text:'Jour ' + d})); });
-      main.appendChild(nav);
       groups.forEach(function(d){
-        var total = byDay[d].reduce(function(s, q){ return s + q.nb; }, 0);
-        main.appendChild(el('h2', {class:'day', id:'jour-' + d}, ['Jour ' + d, el('span', {text: byDay[d].length + ' matière(s) · ' + total + ' questions'})]));
+        var valid = byDay[d].every(function(q){ return (prog.best[q.slug] || 0) >= seuil; });
+        var label = 'Jour ' + d + (open[d] ? (valid ? ' ✓' : '') : ' · verrouillé');
+        nav.appendChild(el('a', {class:'chip' + (open[d] ? '' : ' off'), href:'#jour-' + d, text:label}));
+      });
+      main.appendChild(nav);
+
+      groups.forEach(function(d, idx){
+        var qs = byDay[d];
+        var nbValid = qs.filter(function(q){ return (prog.best[q.slug] || 0) >= seuil; }).length;
+        main.appendChild(el('h2', {class:'day' + (open[d] ? '' : ' locked'), id:'jour-' + d}, ['Jour ' + d, el('span', {text: open[d] ? (nbValid + ' / ' + qs.length + ' matière(s) validée(s)') : 'Verrouillé'})]));
+        if (!open[d]){
+          main.appendChild(el('p', {class:'lockmsg', text:'Valide toutes les matières du Jour ' + groups[idx - 1] + ' avec au moins ' + seuil + ' % pour ouvrir ce jour.'}));
+        }
         var m = el('div', {class:'menu'});
-        byDay[d].forEach(function(q){
-          m.appendChild(el('a', {class:'card', href:'?q=' + encodeURIComponent(q.slug)}, [
-            el('div', {}, [el('div', {class:'t', text:q.titre}), el('div', {class:'s', text:q.nb + ' questions'})]),
-            el('span', {class:'go', text:'Commencer →'})
-          ]));
+        qs.forEach(function(q){
+          var best = prog.best[q.slug];
+          var info = [q.nb + ' questions'];
+          if (best != null) info.push(el('span', {class:'pill ' + (best >= seuil ? 'ok' : 'ko'), text: best >= seuil ? 'Validé · ' + best + ' %' : 'Meilleur : ' + best + ' %'}));
+          var body = el('div', {}, [el('div', {class:'t', text:q.titre}), el('div', {class:'s'}, info)]);
+          if (open[d]){
+            m.appendChild(el('a', {class:'card' + (best != null && best >= seuil ? ' done' : ''), href:'?q=' + encodeURIComponent(q.slug)}, [body, el('span', {class:'go', text: best == null ? 'Commencer →' : 'Refaire →'})]));
+          } else {
+            m.appendChild(el('div', {class:'card off', 'aria-disabled':'true'}, [body, el('span', {class:'go', text:'Verrouillé'})]));
+          }
         });
         main.appendChild(m);
       });
@@ -142,14 +206,15 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 
   /* ---------- Quiz ---------- */
   function quiz(slug){
-    getJSON('?api=quiz&q=' + encodeURIComponent(slug)).then(function(q){
+    var nom = getNom();
+    if (!nom) return askName(function(){ quiz(slug); });
+    getJSON('?api=quiz&q=' + encodeURIComponent(slug) + '&nom=' + encodeURIComponent(nom)).then(function(q){
+      var seuil = q.seuil || 80;
       document.title = q.titre + ' — Prépa AS2';
-      var scoreBox = el('div', {class:'score'}, [el('b', {id:'scoreN', text:q.items.length + ' questions'}), el('span', {id:'scoreP', text:'à corriger'})]);
+      var scoreBox = el('div', {class:'score'}, [el('b', {id:'scoreN', text:q.items.length + ' questions'}), el('span', {id:'scoreP', text: q.meilleur != null ? 'meilleur : ' + q.meilleur + ' %' : 'à corriger'})]);
       setHead(q.sous_titre, q.titre, scoreBox, true);
       clear(main);
-      main.appendChild(el('p', {class:'intro'}, ['Réponds à toutes les questions puis appuie sur ', el('b', {text:'Corriger'}), ' en bas de la page.']));
-      var nom = el('input', {id:'nom', type:'text', autocomplete:'name', placeholder:'Ex. Konan Aya'});
-      main.appendChild(el('div', {class:'field'}, [el('label', {for:'nom', text:'Ton nom et prénom'}), nom]));
+      main.appendChild(el('p', {class:'intro'}, ['Élève : ', el('b', {text:nom}), '. Réponds à toutes les questions puis appuie sur ', el('b', {text:'Corriger'}), ' en bas de la page. Il faut ', el('b', {text: seuil + ' %'}), ' pour valider la matière.']));
 
       q.items.forEach(function(it){
         var opts = it.t === 'qcd' ? [['A','Vrai'],['B','Faux']] : it.o;
@@ -174,7 +239,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
       var res = el('div', {class:'result'}); res.hidden = true;
       var err = el('p', {class:'err'});
       var btn = el('button', {type:'button', text:'Corriger'});
-      var after = el('span', {}, [el('a', {class:'btn ghost', href:'./', text:'Autre matière'}), ' ', el('a', {class:'btn ghost', href:'?q=' + encodeURIComponent(slug), text:'Refaire'})]);
+      var after = el('span', {}, [el('a', {class:'btn ghost', href:'./', text:'Retour aux jours'}), ' ', el('a', {class:'btn ghost', href:'?q=' + encodeURIComponent(slug), text:'Refaire'})]);
       after.hidden = true;
       main.appendChild(res);
       main.appendChild(err);
@@ -184,8 +249,6 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
       var sent = false;
       btn.addEventListener('click', function(){
         if (sent) return;
-        var name = nom.value.trim();
-        if (!name){ err.textContent = 'Écris ton nom et prénom avant de corriger.'; nom.focus(); nom.scrollIntoView({block:'center'}); return; }
         var rep = {}, vides = 0;
         document.querySelectorAll('.q').forEach(function(c){
           var v = [].slice.call(c.querySelectorAll('input:checked')).map(function(i){ return i.value; });
@@ -193,7 +256,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
         });
         err.textContent = '';
         btn.disabled = true; btn.textContent = 'Correction…';
-        fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({quiz:slug, nom:name, reponses:rep})})
+        fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({quiz:slug, nom:nom, reponses:rep})})
           .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error); return d; }); })
           .then(function(d){
             sent = true;
@@ -209,23 +272,37 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
               card.appendChild(el('div', {class:'verdict ' + (x.ok ? 'ok' : 'ko'), text: x.ok ? 'Correct' : 'À revoir'}));
               card.appendChild(el('div', {class:'expl' + (x.f ? ' flag' : '')}, [x.f ? el('b', {text:'À vérifier. '}) : null, x.e || '']));
             });
-            var pct = Math.round(d.score / d.total * 100);
+            var pct = d.pourcentage != null ? d.pourcentage : Math.round(d.score / d.total * 100);
             document.getElementById('scoreN').textContent = d.score + ' / ' + d.total;
             document.getElementById('scoreP').textContent = pct + ' %';
-            var msg = pct >= 80 ? 'Excellent !' : pct >= 60 ? 'Bien, continue.' : pct >= 40 ? 'À retravailler.' : 'Reprends le cours et refais l\'exercice.';
             clear(res);
+            res.className = 'result' + (d.valide ? ' ok' : '');
             res.appendChild(el('div', {class:'big', text: d.score + ' / ' + d.total}));
-            res.appendChild(el('div', {class:'sub', text: pct + ' % — ' + msg + (vides ? ' (' + vides + ' question(s) sans réponse)' : '')}));
+            res.appendChild(el('div', {class:'sub', text: pct + ' %' + (vides ? ' · ' + vides + ' question(s) sans réponse' : '')}));
+            res.appendChild(el('div', {class:'state' + (d.valide ? '' : ' ko'), text: d.valide ? 'Matière validée.' : 'Pas encore validée : il faut ' + d.seuil + ' %. Relis les explications puis refais l\'exercice.'}));
+            (d.nouveaux || []).forEach(function(j){
+              res.appendChild(el('div', {class:'unlock'}, ['Bravo, le Jour ' + j + ' est débloqué. ', el('a', {href:'./#jour-' + j, text:'Y aller →'})]));
+            });
             res.hidden = false;
-            btn.textContent = 'Résultat enregistré'; nom.disabled = true; after.hidden = false;
+            btn.textContent = 'Résultat enregistré'; after.hidden = false;
             res.scrollIntoView({behavior:'smooth', block:'center'});
           })
-          .catch(function(){
+          .catch(function(e){
             btn.disabled = false; btn.textContent = 'Corriger';
-            err.textContent = 'La correction n\'a pas pu être envoyée. Vérifie ta connexion internet et appuie à nouveau sur Corriger.';
+            err.textContent = e.message === 'Jour verrouillé' ? 'Ce jour n\'est pas encore débloqué pour toi.' : 'La correction n\'a pas pu être envoyée. Vérifie ta connexion internet et appuie à nouveau sur Corriger.';
           });
       });
-    }).catch(function(e){ showError(e.message === 'Exercice introuvable' ? 'Cet exercice n\'existe pas.' : 'Impossible de charger l\'exercice. Vérifie ta connexion internet puis recharge la page.'); });
+    }).catch(function(e){
+      if (e.message === 'Jour verrouillé'){
+        var j = e.data && e.data.jour;
+        setHead('Prépa D.E. 2026 · AS2', 'Jour verrouillé', whoBox(), true);
+        clear(main);
+        main.appendChild(el('p', {class:'lockmsg', text:'Le Jour ' + j + ' n\'est pas encore ouvert pour ' + nom + '. Valide d\'abord toutes les matières du jour précédent avec au moins 80 %.'}));
+        main.appendChild(el('p', {}, [el('a', {class:'btn ghost', href:'./', text:'Voir mes jours'})]));
+        return;
+      }
+      showError(e.message === 'Exercice introuvable' ? 'Cet exercice n\'existe pas.' : 'Impossible de charger l\'exercice. Vérifie ta connexion internet puis recharge la page.');
+    });
   }
 
   /* ---------- Résultats (formateur) ---------- */
@@ -233,6 +310,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
     setHead('Prépa D.E. 2026 · AS2', 'Résultats');
     var qs = '?api=results&key=' + encodeURIComponent(key) + (filter ? '&q=' + encodeURIComponent(filter) : '');
     getJSON(qs).then(function(d){
+      var seuil = d.seuil || 80;
       var titres = {}; d.quizzes.forEach(function(q){ titres[q.slug] = 'J' + dayOf(q.slug) + ' · ' + q.titre; });
       var moy = d.rows.length ? Math.round(d.rows.reduce(function(s, r){ return s + r.pourcentage; }, 0) / d.rows.length) : 0;
       setHead('Prépa D.E. 2026 · AS2', 'Résultats', el('div', {class:'score'}, [el('b', {text:String(d.rows.length)}), el('span', {text:'copie(s) · moyenne ' + moy + ' %'})]));
@@ -244,7 +322,9 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
       var tb = el('tbody');
       d.rows.forEach(function(r){
         var dt = new Date(r.cree_le).toLocaleString('fr-FR', {timeZone:'Africa/Abidjan', dateStyle:'short', timeStyle:'short'});
-        tb.appendChild(el('tr', {}, [el('td', {text:r.nom}), el('td', {text:titres[r.quiz] || r.quiz}), el('td', {class:'n', text:r.score + '/' + r.total}), el('td', {class:'n', text:r.pourcentage + ' %'}), el('td', {class:'n', text:dt})]));
+        tb.appendChild(el('tr', {}, [el('td', {text:r.nom}), el('td', {text:titres[r.quiz] || r.quiz}), el('td', {class:'n', text:r.score + '/' + r.total}),
+          el('td', {class:'n'}, [r.pourcentage + ' %', el('span', {class:'pill ' + (r.pourcentage >= seuil ? 'ok' : 'ko'), text: r.pourcentage >= seuil ? 'validé' : 'non validé'})]),
+          el('td', {class:'n', text:dt})]));
       });
       if (!d.rows.length) tb.appendChild(el('tr', {}, [el('td', {colspan:'5', text:'Aucun résultat pour le moment.'})]));
       main.appendChild(el('div', {class:'tw'}, [el('table', {}, [el('thead', {}, [el('tr', {}, ['Nom','Matière','Score','%','Date'].map(function(h){ return el('th', {text:h}); }))]), tb])]));
