@@ -20,7 +20,9 @@ h1{font-size:18px;margin:2px 0 0}
 .score b{display:block;font-size:20px;color:var(--fg);font-variant-numeric:tabular-nums}
 .intro{color:var(--muted);font-size:13.5px;margin:16px 0}
 .back{font-size:13px;text-decoration:none;font-weight:600}
-.menu{display:grid;gap:12px;margin:16px 0 32px}
+.menu{display:grid;gap:10px;margin:10px 0 28px}
+.day{font-size:15px;margin:22px 0 0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;scroll-margin-top:80px}
+.day span{font-size:12.5px;font-weight:400;color:var(--muted)}
 .card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:var(--fg)}
 .card:hover,.card:focus-visible{border-color:var(--accent)}
 .card .t{font-weight:700;font-size:16px}.card .s{color:var(--muted);font-size:13px}
@@ -96,6 +98,7 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
     main.appendChild(el('p', {class:'err', text: msg}));
     main.appendChild(el('p', {}, [el('a', {href:'./', text:'← Retour aux matières'})]));
   }
+  function dayOf(slug){ var m = /^j(\d+)-/.exec(slug || ''); return m ? m[1] : '?'; }
   function setHead(kicker, title, right, backLink){
     clear(head);
     var left = el('div');
@@ -108,19 +111,32 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 
   /* ---------- Menu ---------- */
   function menu(){
-    setHead('Prépa D.E. 2026 · AS2', 'Exercices du Jour 1');
+    setHead('Prépa D.E. 2026 · AS2', 'Exercices — Jours 1 à 6');
     getJSON('?api=menu').then(function(list){
       clear(main);
-      main.appendChild(el('p', {class:'intro'}, ['Choisis une matière. À la fin, appuie sur ', el('b', {text:'Corriger'}), ' : tu vois ton score et les bonnes réponses, et ton résultat est enregistré.']));
-      var m = el('div', {class:'menu'});
+      main.appendChild(el('p', {class:'intro'}, ['Choisis un jour puis une matière. À la fin, appuie sur ', el('b', {text:'Corriger'}), ' : tu vois ton score et les bonnes réponses, et ton résultat est enregistré.']));
+      if (!list.length){ main.appendChild(el('p', {text:'Aucun exercice disponible pour le moment.'})); return; }
+      var groups = [], byDay = {};
       list.forEach(function(q){
-        m.appendChild(el('a', {class:'card', href:'?q=' + encodeURIComponent(q.slug)}, [
-          el('div', {}, [el('div', {class:'t', text:q.titre}), el('div', {class:'s', text:q.sous_titre + ' · ' + q.nb + ' questions'})]),
-          el('span', {class:'go', text:'Commencer →'})
-        ]));
+        var d = dayOf(q.slug);
+        if (!byDay[d]){ byDay[d] = []; groups.push(d); }
+        byDay[d].push(q);
       });
-      if (!list.length) m.appendChild(el('p', {text:'Aucun exercice disponible pour le moment.'}));
-      main.appendChild(m);
+      var nav = el('nav', {class:'filters', 'aria-label':'Jours'});
+      groups.forEach(function(d){ nav.appendChild(el('a', {class:'chip', href:'#jour-' + d, text:'Jour ' + d})); });
+      main.appendChild(nav);
+      groups.forEach(function(d){
+        var total = byDay[d].reduce(function(s, q){ return s + q.nb; }, 0);
+        main.appendChild(el('h2', {class:'day', id:'jour-' + d}, ['Jour ' + d, el('span', {text: byDay[d].length + ' matière(s) · ' + total + ' questions'})]));
+        var m = el('div', {class:'menu'});
+        byDay[d].forEach(function(q){
+          m.appendChild(el('a', {class:'card', href:'?q=' + encodeURIComponent(q.slug)}, [
+            el('div', {}, [el('div', {class:'t', text:q.titre}), el('div', {class:'s', text:q.nb + ' questions'})]),
+            el('span', {class:'go', text:'Commencer →'})
+          ]));
+        });
+        main.appendChild(m);
+      });
     }).catch(function(){ showError('Impossible de charger les exercices. Vérifie ta connexion internet puis recharge la page.'); });
   }
 
@@ -217,13 +233,13 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
     setHead('Prépa D.E. 2026 · AS2', 'Résultats');
     var qs = '?api=results&key=' + encodeURIComponent(key) + (filter ? '&q=' + encodeURIComponent(filter) : '');
     getJSON(qs).then(function(d){
-      var titres = {}; d.quizzes.forEach(function(q){ titres[q.slug] = q.titre; });
+      var titres = {}; d.quizzes.forEach(function(q){ titres[q.slug] = 'J' + dayOf(q.slug) + ' · ' + q.titre; });
       var moy = d.rows.length ? Math.round(d.rows.reduce(function(s, r){ return s + r.pourcentage; }, 0) / d.rows.length) : 0;
       setHead('Prépa D.E. 2026 · AS2', 'Résultats', el('div', {class:'score'}, [el('b', {text:String(d.rows.length)}), el('span', {text:'copie(s) · moyenne ' + moy + ' %'})]));
       clear(main);
       var base = '?view=results&key=' + encodeURIComponent(key);
       var f = el('div', {class:'filters'}, [el('a', {class:'chip' + (filter ? '' : ' on'), href:base, text:'Toutes'})]);
-      d.quizzes.forEach(function(q){ f.appendChild(el('a', {class:'chip' + (filter === q.slug ? ' on' : ''), href:base + '&q=' + encodeURIComponent(q.slug), text:q.titre})); });
+      d.quizzes.forEach(function(q){ f.appendChild(el('a', {class:'chip' + (filter === q.slug ? ' on' : ''), href:base + '&q=' + encodeURIComponent(q.slug), text:titres[q.slug]})); });
       main.appendChild(f);
       var tb = el('tbody');
       d.rows.forEach(function(r){
