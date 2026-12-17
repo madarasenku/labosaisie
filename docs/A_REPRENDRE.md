@@ -15,9 +15,12 @@ Points mis en attente le 27/10/2026, à la demande de l'administrateur.
 - [ ] Régénérer le SQL d'installation des bases clientes : celui de la v13.266 n'a pas
       les fonctions de la v13.268–269 (archive notée, suppression d'un mois archivé)
       ni la règle corrigée de la journée de service (jour_dossier, v13.271).
-- [ ] Reporter la v13.275 (chargement unique de la liste des dossiers, plus rapide au
-      démarrage) et la v13.274 (heure d'Abidjan pour tous les appareils) dans les sites
-      clients, à leur prochaine mise à jour (aucun SQL : tout est dans les fichiers du site).
+- [ ] Reporter la v13.276 (archives et chiffres du mois gardés sur le serveur, 2 derniers
+      mois dans l'application), la v13.275 (chargement unique de la liste, plus rapide au
+      démarrage) et la v13.274 (heure d'Abidjan) dans les sites clients. La v13.276 demande
+      le script SQL « LaboSaisie-v13.276-archives-serveur.sql » (tables labo_archives_fichiers
+      et labo_chiffres_mois, fonctions d'envoi/lecture, règle des 2 mois) : à ajouter aussi
+      au SQL d'installation des bases clientes.
 
 - [ ] Reporter aussi les corrections de la v13.270 (refus du serveur lus, file hors ligne)
       dans les sites clients, restés en v13.266, à leur prochaine mise à jour.
