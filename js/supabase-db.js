@@ -401,7 +401,35 @@ function hideLoading() {
   if (el) el.classList.remove('active');
 }
 
-async function refreshDB(force) {
+// ✅ v13.275 — UN SEUL chargement à la fois. Au démarrage, plusieurs écrans
+//   demandaient la liste en même temps (accueil, Historique, caisse…) et chacun
+//   la téléchargeait en entier : 2 à 3 fois les 3,6 Mo de la liste, d'où un
+//   chargement lent. Une lecture simple rejoint le chargement en cours ; une
+//   lecture FORCÉE (après un enregistrement) attend la fin du chargement en cours
+//   puis en relance un seul, partagé entre tous ceux qui l'ont demandé — elle
+//   voit donc bien ce qui vient d'être écrit.
+let _refreshEnCours = null, _refreshSuivant = null;
+function refreshDB(force) {
+  if (!force && _dbCache.length) return Promise.resolve(_dbCache);
+  const lancer = f => {
+    const p = _refreshDBUneFois(f).finally(() => { if (_refreshEnCours === p) _refreshEnCours = null; });
+    _refreshEnCours = p;
+    return p;
+  };
+  if (!_refreshEnCours) return lancer(force);
+  if (!force) return _refreshEnCours;
+  if (!_refreshSuivant) {
+    const apres = _refreshEnCours;
+    _refreshSuivant = (async () => {
+      try { await apres; } catch (e) { /* le suivant repart de zéro */ }
+      _refreshSuivant = null;
+      return lancer(true);
+    })();
+  }
+  return _refreshSuivant;
+}
+
+async function _refreshDBUneFois(force) {
   // ✅ v13.68 — CHARGEMENT COMPLET, filtrage côté client.
   //
   //   Avant (v13.28 → v13.67), on ne demandait au serveur que la période
@@ -487,7 +515,15 @@ async function refreshDB(force) {
 
   // ✅ v13.266 — Liste complète : tronquée, des fiches masquées auraient été
   //   affichées comme non masquées (et une erreur ne touche plus au cache).
-  const rests = await lireEtat('get_restriction_status');
+  // ✅ v13.275 — Masquage, corbeille et journées verrouillées se lisent EN MÊME
+  //   TEMPS (elles ne dépendent pas les unes des autres) : trois files d'attente
+  //   en moins au démarrage. Les résultats sont appliqués dans le même ordre.
+  const pClotures = (async () => {
+    try { if (typeof chargerClotures === 'function') await chargerClotures(); } catch (e) {}
+  })();
+  const [rests, delRows] = await Promise.all([
+    lireEtat('get_restriction_status'), lireEtat('get_deleted_status'),
+  ]);
   if (rests) {
     const restrictMap = {};
     rests.forEach(x => { if (x.id) restrictMap[x.id] = x.restricted_by || null; });
@@ -500,7 +536,6 @@ async function refreshDB(force) {
   } else { reprendre(['restrictedBy']); etatIncertain = true; }
 
   // ✅ v13.31 — Merger le statut soft-delete depuis get_deleted_status
-  const delRows = await lireEtat('get_deleted_status');
   if (delRows) {
     const delMap = {};
     delRows.forEach(x => { if (x.id) delMap[x.id] = { deletedAt: x.deleted_at, deletedBy: x.deleted_by }; });
@@ -515,7 +550,7 @@ async function refreshDB(force) {
 
   // ✅ v13.128 — Rafraîchir la liste des journées verrouillées (le spectateur
   // ne voit que celles-ci ; les autres profils en ont besoin pour l'affichage).
-  try { if (typeof chargerClotures === 'function') await chargerClotures(); } catch (e) {}
+  await pClotures;
 
   return _dbCache;
 }
