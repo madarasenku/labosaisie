@@ -182,6 +182,8 @@ const TYPES_ANALYSES = ['Hématologie','Biochimie','Bactériologie','Immuno-Sér
 const TYPE_COLORS = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#4a3aa7'];
 
 async function renderStats() {
+  // ✅ v13.276 — Mois supprimé de l'application : bandeau vers ses chiffres gardés au serveur.
+  if (typeof majBandeauMoisArchive === 'function') majBandeauMoisArchive();
   ['kpi-total','kpi-month','kpi-agents','kpi-recettes-month','kpi-recettes-total'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.querySelector('.kpi-val').textContent = '…';

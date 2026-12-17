@@ -33,6 +33,15 @@
    QR imprimés vérifiables. Annulable tant que les copies de nuit (15 jours)
    contiennent le mois.
 
+   ✅ v13.276 — GARDER L'ARCHIVE SUR LE SERVEUR. Quand l'archive est faite,
+   l'application envoie aussi, d'elle-même, le ZIP (par morceaux) et les CHIFFRES
+   du mois (page « caisse et statistiques ») au serveur, pour l'administrateur
+   seul et seconde porte ouverte. Rien n'est chargé à l'ouverture de l'écran :
+   la liste ne porte que de petits résumés ; le ZIP ne se télécharge que sur
+   clic, et les chiffres d'un mois supprimé s'ouvrent depuis les Statistiques.
+   Une suppression de mois exige désormais ZIP et chiffres sur le serveur, et
+   ne laisse plus que les 2 derniers mois complets dans l'application.
+
    Chargé en script classique (après sauvegarde.js, cloture-caisse.js et
    registre-jour.js, dont il réutilise les calculs) — voir index.html.
    ═══════════════════════════════════════════════════════════════ */
@@ -583,6 +592,25 @@ function _lisezMoi(mois, info, maintenant) {
   return L.join('\r\n') + '\r\n';
 }
 
+/** Petit résumé du mois (quelques chiffres), pour la liste des archives et le bandeau des Statistiques. */
+function _resumeChiffres(mois, caisse, reductions, ristournes, info) {
+  const T = caisse.T;
+  const neg = reductions.filter(x => x.montant < 0), pos = reductions.filter(x => x.montant > 0);
+  const somme = (l, k) => l.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+  return {
+    mois, dossiers: info.nbDossiers, masques: info.nbMasques,
+    recette: T.recette, regularise: T.regularise,
+    impayes: T.impayes.length, totalImpaye: T.totalImpaye,
+    monnaieDue: T.totalMonnaieDue,
+    totalMasque: T.totalMasque,
+    bpnInternes: T.bpnInternes, totalBpnInternes: T.totalBpnInternes,
+    nbReductions: neg.length, reductions: -somme(neg, 'montant'),
+    nbSupplements: pos.length, supplements: somme(pos, 'montant'),
+    ristournes: somme(ristournes, 'ristourne'),
+    permanence: T.parPoste.Permanence, garde: T.parPoste.Garde,
+  };
+}
+
 // ── Construction complète ─────────────────────────────────────────
 /**
  * Construit l'archive du mois et renvoie { blob, nom, info }.
@@ -633,11 +661,14 @@ async function construireArchiveMois(mois, avance) {
   info.recette = caisse.T.recette;
   const reductions = _reductionsMois(mois);
   const ristournes = _ristournesMois(mois);
+  const pageCaisse = _caisseHTML(mois, caisse, lignes, reductions, ristournes, maintenant);
+  // ✅ v13.276 — Les chiffres du mois, gardés sur le serveur avec le ZIP : on les
+  //   ouvre quand on va dans un mois supprimé de l'application.
+  info.chiffres = { resume: _resumeChiffres(mois, caisse, reductions, ristournes, info), page: pageCaisse };
   const debut = [
     { nom: dossierRacine + '0_Sommaire.html', contenu: _sommaireHTML(mois, lignes, info, maintenant) },
     { nom: dossierRacine + '1_Registre_du_mois.html', contenu: _registreHTML(mois, lignes, maintenant) },
-    { nom: dossierRacine + '2_Caisse_et_statistiques.html',
-      contenu: _caisseHTML(mois, caisse, lignes, reductions, ristournes, maintenant) },
+    { nom: dossierRacine + '2_Caisse_et_statistiques.html', contenu: pageCaisse },
   ];
   let excel = null;
   try { excel = await _classeurArchive(mois, caisse, lignes, reductions, ristournes); } catch (e) { console.error('archive excel', e); }
@@ -664,6 +695,7 @@ function preparerCarteArchive() {
   const champ = document.getElementById('archive-mois');
   if (champ && !champ.value) champ.value = moisArchiveParDefaut();
   chargerEtatSuppression();
+  chargerArchivesServeur(true);       // résumés seulement : relus à chaque ouverture de l'écran
 }
 
 async function telechargerArchiveMois(moisArg) {
@@ -692,16 +724,26 @@ async function telechargerArchiveMois(moisArg) {
         p_nb_dossiers: info.nbDossiers, p_masques_inclus: !!info.masquesInclus });
       if (!res || res.error || res.data !== 'ok') motifNote = motifRefusServeur(res && res.error ? res.error : res && res.data);
     } catch (e) { motifNote = 'connexion perdue'; }
+    // ✅ v13.276 — Le ZIP et les chiffres du mois restent aussi sur le serveur.
+    let motifServeur = null;
+    if (info.masquesInclus) {
+      const env = await envoyerArchiveServeur(mois, blob, nom, info.chiffres, m => showLoading('Archive de ' + _libelleMois(mois) + ' — ' + m));
+      if (!env.ok) motifServeur = env.motif;
+    } else {
+      motifServeur = 'session ordinaire : entrez par la seconde porte';
+    }
     if (typeof chargerEtatSuppression === 'function') chargerEtatSuppression();
+    if (typeof chargerArchivesServeur === 'function') chargerArchivesServeur(true);
     const taille = (blob.size / 1048576).toFixed(1).replace('.', ',') + ' Mo';
     const avert = (info.masquesInclus ? '' : ' — ⚠ dossiers masqués non inclus (session ordinaire)')
-      + (motifNote ? ' — ⚠ archive non notée sur le serveur (' + motifNote + ') : la suppression du mois restera impossible' : '');
+      + (motifNote ? ' — ⚠ archive non notée sur le serveur (' + motifNote + ') : la suppression du mois restera impossible' : '')
+      + (motifServeur ? ' — ⚠ archive NON gardée sur le serveur (' + motifServeur + ') : la suppression du mois restera impossible' : '');
     if (etat) {
       etat.innerHTML = '<span style="color:#15803d;font-weight:700">✓ ' + esc(nom) + '</span> · '
         + info.nbDossiers + ' dossier(s), ' + taille
         + (avert ? '<span style="color:#b45309;font-weight:700">' + esc(avert) + '</span>' : '');
     }
-    toast('📦 Archive de ' + _libelleMois(mois) + ' téléchargée (' + info.nbDossiers + ' dossiers)' + avert, (info.masquesInclus && !motifNote) ? 'ok' : 'err');
+    toast('📦 Archive de ' + _libelleMois(mois) + ' téléchargée' + (motifServeur ? '' : ' et gardée sur le serveur') + ' (' + info.nbDossiers + ' dossiers)' + avert, (info.masquesInclus && !motifNote && !motifServeur) ? 'ok' : 'err');
   } catch (e) {
     console.error('archive du mois :', e);
     if (etat) etat.innerHTML = '<span style="color:#b91c1c;font-weight:700">✗ ' + esc(e.message || String(e)) + '</span>';
@@ -714,7 +756,7 @@ async function telechargerArchiveMois(moisArg) {
 
 // ── Supprimer un mois archivé (v13.269) ───────────────────────────
 const _MOTIFS_SUPPRESSION = {
-  trop_recent: 'à garder : les 3 derniers mois restent dans l\'application',
+  trop_recent: 'à garder : les 2 derniers mois restent dans l\'application',
   archive_absente: 'faire d\'abord l\'archive de ce mois',
   archive_sans_masques: 'archive faite sans les dossiers masqués : la refaire après être entré par la seconde porte',
   archive_perimee: 'modifié depuis l\'archive : refaire l\'archive',
@@ -727,9 +769,210 @@ const _MOTIFS_SUPPRESSION = {
   invalid_token: 'session expirée : reconnectez-vous',
   non_supprime: 'ce mois n\'est pas supprimé',
   instantane_absent: 'plus de copie de nuit de ce mois : annulation impossible',
+  archive_serveur_absente: 'envoyer d\'abord l\'archive sur le serveur (refaire l\'archive)',
+  chiffres_absents: 'chiffres du mois absents du serveur : refaire l\'archive',
+  parties_invalides: 'morceau d\'archive invalide',
+  partie_zero_absente: 'envoi interrompu : recommencer l\'archive',
+  trop_gros: 'morceau d\'archive trop gros',
+  donnees_vides: 'morceau d\'archive vide',
+  chiffres_invalides: 'chiffres du mois invalides',
+  absente: 'archive absente du serveur',
+  incomplete: 'archive incomplète sur le serveur',
 };
 const _motifSuppression = c => _MOTIFS_SUPPRESSION[c] || String(c || 'refusé');
 let _etatSuppression = null;
+
+// ── Archives gardées sur le serveur (v13.276) ─────────────────────
+//   Le ZIP part par morceaux de 512 Ko (texte base64) : une requête ordinaire,
+//   reprise jusqu'à 3 fois en cas de coupure ; un REFUS du serveur n'est pas
+//   rejoué. Rien n'est lu ici : ni à l'ouverture de l'écran, ni au démarrage.
+const _PARTIE_OCTETS = 524288;
+function _octetsEnBase64(u8) {
+  let t = '';
+  for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(t);
+}
+function _base64EnOctets(b64) {
+  const t = atob(b64), u = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+  return u;
+}
+async function _appelServeur(nom, params) {
+  let rep = null;
+  for (let essai = 0; essai < 3; essai++) {
+    try { rep = await _sb.rpc(nom, params); } catch (e) { rep = { data: null, error: e }; }
+    if (rep && !rep.error) break;            // réponse (acceptée OU refusée) : on ne rejoue pas
+  }
+  return rep || { data: null, error: { message: 'aucune réponse' } };
+}
+const _motifEnvoi = rep => {
+  if (!rep) return 'aucune réponse du serveur';
+  if (rep.error) {
+    if (rep.error.code === 'PGRST202' || /envoyer_archive_serveur|enregistrer_chiffres_mois/.test(rep.error.message || ''))
+      return 'fonction du serveur pas encore installée (script SQL v13.276)';
+    return motifRefusServeur(rep.error);
+  }
+  return _MOTIFS_SUPPRESSION[rep.data] || motifRefusServeur(rep.data);
+};
+
+/** Envoie le ZIP (par morceaux) puis les chiffres du mois. { ok } ou { ok:false, motif }. */
+async function envoyerArchiveServeur(mois, blob, nom, chiffres, avance) {
+  try {
+    const octets = new Uint8Array(await blob.arrayBuffer());
+    const nb = Math.max(1, Math.ceil(octets.length / _PARTIE_OCTETS));
+    for (let i = 0; i < nb; i++) {
+      if (avance) avance('envoi sur le serveur… ' + (i + 1) + ' / ' + nb);
+      const rep = await _appelServeur('envoyer_archive_serveur', {
+        p_token: TK(), p_mois: mois, p_partie: i, p_nb_parties: nb, p_nom: nom, p_taille: octets.length,
+        p_donnees: _octetsEnBase64(octets.subarray(i * _PARTIE_OCTETS, (i + 1) * _PARTIE_OCTETS)),
+      });
+      if (!rep || rep.error || rep.data !== 'ok') return { ok: false, motif: _motifEnvoi(rep) };
+    }
+    if (chiffres) {
+      if (avance) avance('envoi des chiffres du mois…');
+      const rep = await _appelServeur('enregistrer_chiffres_mois', {
+        p_token: TK(), p_mois: mois, p_resume: chiffres.resume, p_page: chiffres.page });
+      if (!rep || rep.error || rep.data !== 'ok') return { ok: false, motif: _motifEnvoi(rep) };
+      _moisAvecChiffres = null;            // la liste des mois à chiffres est à relire
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, motif: (e && e.message) || 'connexion perdue' };
+  }
+}
+
+let _archivesServeur = null;          // résumés seulement : jamais le contenu
+async function chargerArchivesServeur(forcer) {
+  const zone = document.getElementById('archives-serveur-zone');
+  if (!zone || typeof isAdmin !== 'function' || !isAdmin()) return;
+  if (_archivesServeur && !forcer) { _dessinerArchivesServeur(); return; }
+  zone.innerHTML = '<span style="color:var(--text-muted)">Chargement…</span>';
+  let data = null, error = null;
+  try { ({ data, error } = await _sb.rpc('liste_archives_serveur', { p_token: TK() })); } catch (e) { error = e; }
+  if (error || !Array.isArray(data)) {
+    const absente = error && (error.code === 'PGRST202' || /liste_archives_serveur/.test(error.message || ''));
+    zone.innerHTML = '<span style="color:#92400e">' + (absente
+      ? 'Fonction du serveur pas encore installée (script SQL v13.276).'
+      : 'Liste indisponible : ' + esc((data && data.erreur) ? _motifSuppression(data.erreur) : ((error && error.message) || 'réponse inattendue'))) + '</span>';
+    return;
+  }
+  _archivesServeur = data;
+  _dessinerArchivesServeur();
+}
+function _dessinerArchivesServeur() {
+  const zone = document.getElementById('archives-serveur-zone');
+  if (!zone) return;
+  const liste = _archivesServeur || [];
+  if (!liste.length) { zone.innerHTML = '<div style="color:var(--text-muted)">Aucune archive gardée sur le serveur pour l\'instant.</div>'; return; }
+  const date = d => d ? new Date(d).toLocaleDateString('fr-FR') : '';
+  zone.innerHTML = liste.map(a => {
+    const r = a.resume || {};
+    const mo = (a.taille / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+    return '<div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 2px;border-bottom:1px dotted var(--border)">'
+      + '<div style="flex:1;min-width:190px"><strong>' + esc(_libelleMois(a.mois)) + '</strong> · ' + esc(mo)
+      + (a.complete ? '' : ' <span style="color:#b91c1c;font-weight:700">incomplète</span>')
+      + '<div style="font-size:11.5px;color:var(--text-muted)">envoyée le ' + esc(date(a.envoye_le)) + (a.envoye_par ? ' par ' + esc(a.envoye_par) : '') + '</div>'
+      + (a.a_chiffres ? '<div style="font-size:12px;margin-top:2px">' + (r.dossiers != null ? r.dossiers + ' dossier(s) · ' : '')
+          + 'recette ' + esc(_F(r.recette)) + '</div>' : '<div style="font-size:12px;color:#92400e">chiffres absents</div>')
+      + '</div>'
+      + (a.a_chiffres ? '<button class="btn btn-outline" style="font-size:12px;padding:6px 12px" onclick="voirChiffresMois(\'' + a.mois + '\')">📊 Chiffres</button>' : '')
+      + (a.complete ? '<button class="btn btn-outline" style="font-size:12px;padding:6px 12px" onclick="telechargerArchiveServeur(\'' + a.mois + '\')">⬇️ Télécharger le ZIP</button>' : '')
+      + '</div>';
+  }).join('');
+}
+
+/** Télécharge le ZIP gardé sur le serveur — seulement sur clic. */
+async function telechargerArchiveServeur(mois) {
+  if (!isAdmin()) { toast('Réservé à l\'administrateur', 'err'); return; }
+  if (!navigator.onLine) { toast('Hors-ligne', 'err'); return; }
+  showLoading('Lecture de l\'archive de ' + _libelleMois(mois) + '…');
+  try {
+    const morceaux = []; let nb = 1, nom = 'LaboSaisie_Archive_' + mois + '.zip';
+    for (let i = 0; i < nb; i++) {
+      const rep = await _appelServeur('lire_archive_serveur', { p_token: TK(), p_mois: mois, p_partie: i });
+      if (rep.error || !rep.data || rep.data.erreur || typeof rep.data.donnees !== 'string') {
+        toast('Archive illisible : ' + _motifEnvoi(rep.error ? rep : { data: rep.data && rep.data.erreur }), 'err'); return;
+      }
+      nb = rep.data.nb_parties; nom = rep.data.nom || nom;
+      morceaux.push(_base64EnOctets(rep.data.donnees));
+      showLoading('Lecture de l\'archive de ' + _libelleMois(mois) + '… ' + (i + 1) + ' / ' + nb);
+    }
+    const blob = new Blob(morceaux, { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('⬇️ Archive de ' + _libelleMois(mois) + ' téléchargée', 'ok');
+  } catch (e) {
+    toast('Archive illisible : ' + (e.message || e), 'err');
+  } finally { hideLoading(); }
+}
+
+/** Fenêtre des chiffres d'un mois (page « caisse et statistiques » gardée au serveur). */
+async function voirChiffresMois(mois) {
+  if (!isAdmin()) { toast('Réservé à l\'administrateur', 'err'); return; }
+  showLoading('Chiffres de ' + _libelleMois(mois) + '…');
+  let rep;
+  try { rep = await _appelServeur('get_chiffres_mois', { p_token: TK(), p_mois: mois }); } finally { hideLoading(); }
+  if (rep.error || !rep.data || rep.data.erreur || typeof rep.data.page !== 'string') {
+    toast('Chiffres indisponibles : ' + _motifEnvoi(rep.error ? rep : { data: rep.data && rep.data.erreur }), 'err'); return;
+  }
+  const old = document.getElementById('chiffres-mois-backdrop');
+  if (old) old.remove();
+  const bd = document.createElement('div');
+  bd.id = 'chiffres-mois-backdrop';
+  bd.className = 'modal-backdrop';
+  bd.style.display = 'flex';
+  bd.innerHTML = '<div class="modal-box" style="max-width:980px;width:96vw;height:90vh;display:flex;flex-direction:column;padding:12px">'
+    + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="modal-title" style="margin:0;flex:1">📊 Chiffres de ' + esc(_libelleMois(mois)) + '</div>'
+    + '<button class="btn btn-outline" id="chiffres-mois-fermer">Fermer</button></div>'
+    + '<iframe id="chiffres-mois-cadre" sandbox title="Chiffres du mois" style="flex:1;border:1px solid var(--border);border-radius:8px;background:#fff;width:100%"></iframe></div>';
+  document.body.appendChild(bd);
+  document.getElementById('chiffres-mois-cadre').srcdoc = rep.data.page;
+  const fin = () => bd.remove();
+  document.getElementById('chiffres-mois-fermer').addEventListener('click', fin);
+  bd.addEventListener('click', e => { if (e.target === bd) fin(); });
+}
+
+// ── Bandeau des Statistiques pour un mois supprimé (v13.276) ──────
+let _moisAvecChiffres = null;         // Set des mois dont les chiffres sont sur le serveur
+let _moisAvecChiffresEnCours = null;
+async function _chargerMoisAvecChiffres() {
+  if (_moisAvecChiffres) return _moisAvecChiffres;
+  if (!_moisAvecChiffresEnCours) {
+    _moisAvecChiffresEnCours = (async () => {
+      try {
+        const { data, error } = await _sb.rpc('liste_chiffres_mois', { p_token: TK() });
+        _moisAvecChiffres = new Set(!error && Array.isArray(data) ? data.map(x => x.mois) : []);
+      } catch (e) { _moisAvecChiffres = new Set(); }
+      finally { _moisAvecChiffresEnCours = null; }
+      return _moisAvecChiffres;
+    })();
+  }
+  return _moisAvecChiffresEnCours;
+}
+/** Bandeau « mois supprimé de l'application : chiffres gardés » au-dessus des Statistiques. */
+async function majBandeauMoisArchive() {
+  const zone = document.getElementById('bandeau-mois-archive');
+  if (!zone) return;
+  const vider = () => { zone.innerHTML = ''; };
+  try {
+    if (typeof isAdmin !== 'function' || !isAdmin() || typeof getStatsDateRange !== 'function') return vider();
+    const { from, to } = getStatsDateRange();
+    if (!from || !to || String(from).slice(0, 7) !== String(to).slice(0, 7)) return vider();
+    const mois = String(from).slice(0, 7);
+    if (dossiersDuMois(mois).length) return vider();          // encore dans l'application
+    const dispo = await _chargerMoisAvecChiffres();
+    const encore = getStatsDateRange();                         // la période a pu changer pendant l'attente
+    if (!dispo.has(mois) || String(encore.from).slice(0, 7) !== mois) return vider();
+    zone.innerHTML = '<div class="card" style="margin-bottom:16px;border-left:4px solid #1d4ed8;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">'
+      + '<div style="flex:1;min-width:220px"><strong>' + esc(_libelleMois(mois)) + ' n\'est plus dans l\'application.</strong>'
+      + '<div style="font-size:12.5px;color:var(--text-muted)">Ses dossiers sont archivés ; les chiffres du mois sont gardés sur le serveur.</div></div>'
+      + '<button class="btn btn-primary" onclick="voirChiffresMois(\'' + mois + '\')">📊 Voir les chiffres du mois</button></div>';
+  } catch (e) { vider(); }
+}
+
 
 /** Tableau des mois en base : archive, sauvegarde, et suppression possible. */
 async function chargerEtatSuppression() {

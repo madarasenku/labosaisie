@@ -68,7 +68,7 @@ const texteZone = page => page.evaluate(() => document.getElementById('suppressi
       await page.waitForTimeout(300);
       const t = await texteZone(page);
       r.check('juin : peut être supprimé', /Juin 2026 · 3 dossier\(s\) \+1 en corbeille\s*archive du 10\/07\/2026 \(3 dossier\(s\)\)\s*✓ peut être supprimé/.test(t), true);
-      r.check('juillet : à garder (3 derniers mois)', /Juillet 2026.*à garder : les 3 derniers mois/.test(t), true);
+      r.check('juillet : à garder (2 derniers mois)', /Juillet 2026.*à garder : les 2 derniers mois/.test(t), true);
       r.check('mai : archive à faire', /Mai 2026.*faire d'abord l'archive/.test(t), true);
       r.check('avril : modifié depuis l\'archive', /Avril 2026.*refaire l'archive/.test(t), true);
       r.check('un seul bouton « Supprimer… »', await page.evaluate(() =>
