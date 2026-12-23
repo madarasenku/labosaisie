@@ -612,10 +612,11 @@ function _resumeChiffres(mois, caisse, reductions, ristournes, info) {
 }
 
 // ── Chiffres par portée (v13.278) ─────────────────────────────────
-//   Les chiffres d'un mois supprimé ne se montrent pas tous à tout le monde :
-//     • seconde porte (administrateur) : tout ;
-//     • observateur : le VISIBLE (ni masqués, ni comptes cachés au responsable) ;
-//     • tous les autres : les chiffres de LEUR compte seulement.
+//   Les chiffres d'un mois supprimé ne se montrent pas à tout le monde :
+//     • administrateur par la seconde porte : tout (page complète, le visible, chaque compte) ;
+//     • administrateur sans la seconde porte et observateur : le VISIBLE seulement
+//       (ni dossiers masqués, ni comptes cachés au responsable) ;
+//     • agents, caissier, responsable : RIEN — comme pour une journée verrouillée.
 //   Le serveur ne renvoie que la part permise à chacun ; ici on prépare les parts.
 /** Comptes cachés au responsable (même règle que le serveur : nadia, admin, hors_responsable, rôle admin). */
 async function _comptesHorsResp() {
@@ -683,7 +684,7 @@ function _chiffresParPortee(recs, horsResp) {
 }
 /** Un bloc de chiffres en HTML (tableaux simples, lisibles sur téléphone). */
 function _blocChiffresHTML(F, titre) {
-  if (!F) return '<p style="color:var(--text-muted)">Aucun chiffre ne vous concerne pour ce mois.</p>';
+  if (!F) return '<p style="color:var(--text-muted)">Aucun chiffre pour ce mois (archive faite avant la séparation par rôle : la refaire).</p>';
   const L = (a, b) => '<tr><td>' + esc(a) + '</td><td style="text-align:right;font-weight:700">' + b + '</td></tr>';
   const T = (titreT, lignes) => '<h4 style="margin:14px 0 4px">' + esc(titreT) + '</h4><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tbody>' + lignes + '</tbody></table>';
   const parJour = Object.entries(F.parJour || {}).sort((a, b) => a[0].localeCompare(b[0]))
@@ -1023,7 +1024,7 @@ async function voirChiffresMois(mois) {
   bd.id = 'chiffres-mois-backdrop';
   bd.className = 'modal-backdrop';
   bd.style.display = 'flex';
-  const portee = d.portee === 'tout' ? 'Tout (seconde porte)' : d.portee === 'visible' ? 'Le visible' : 'Votre compte';
+  const portee = d.portee === 'tout' ? 'Tout (seconde porte)' : 'Le visible';
   bd.innerHTML = '<div class="modal-box" style="max-width:980px;width:96vw;height:90vh;display:flex;flex-direction:column;padding:12px">'
     + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><div class="modal-title" style="margin:0;flex:1">📊 Chiffres de '
     + esc(_libelleMois(mois)) + ' <span style="font-size:12px;font-weight:600;color:var(--text-muted)">— ' + esc(portee) + '</span></div>'
@@ -1050,10 +1051,8 @@ async function voirChiffresMois(mois) {
       + comptes.map(([u, F]) => '<option value="compte:' + esc(u) + '">Compte ' + esc(u) + ' (' + ((F && F.dossiers) || 0) + ' dossiers)</option>').join('');
     sel.addEventListener('change', () => montrer(sel.value));
     montrer('tout');
-  } else if (d.portee === 'visible') {
-    zone.innerHTML = _blocChiffresHTML(d.visible, 'Le visible');
   } else {
-    zone.innerHTML = _blocChiffresHTML(d.compte, 'Votre compte' + (d.utilisateur ? ' (' + d.utilisateur + ')' : ''));
+    zone.innerHTML = _blocChiffresHTML(d.visible, 'Le visible');
   }
   const fin = () => bd.remove();
   document.getElementById('chiffres-mois-fermer').addEventListener('click', fin);
@@ -1083,7 +1082,8 @@ async function majBandeauMoisArchive() {
   if (!zone) return;
   const vider = () => { zone.innerHTML = ''; };
   try {
-    if (typeof getStatsDateRange !== 'function' || typeof _currentUser === 'undefined' || !_currentUser || _currentUser.role === 'prescripteur') return vider();
+    // Agents, caissier, responsable : rien (comme pour une journée verrouillée). Le serveur le refuse aussi.
+    if (typeof getStatsDateRange !== 'function' || typeof isAdmin !== 'function' || !(isAdmin() || (typeof isSpectateur === 'function' && isSpectateur()))) return vider();
     const { from, to } = getStatsDateRange();
     if (!from || !to || String(from).slice(0, 7) !== String(to).slice(0, 7)) return vider();
     const mois = String(from).slice(0, 7);
@@ -1093,7 +1093,7 @@ async function majBandeauMoisArchive() {
     if (!dispo.has(mois) || String(encore.from).slice(0, 7) !== mois) return vider();
     zone.innerHTML = '<div class="card" style="margin-bottom:16px;border-left:4px solid #1d4ed8;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">'
       + '<div style="flex:1;min-width:220px"><strong>' + esc(_libelleMois(mois)) + ' n\'est plus dans l\'application.</strong>'
-      + '<div style="font-size:12.5px;color:var(--text-muted)">Ses dossiers sont archivés ; les chiffres du mois sont gardés sur le serveur (vous ne voyez que ceux qui vous concernent).</div></div>'
+      + '<div style="font-size:12.5px;color:var(--text-muted)">Ses dossiers sont archivés ; les chiffres du mois sont gardés sur le serveur.</div></div>'
       + '<button class="btn btn-primary" onclick="voirChiffresMois(\'' + mois + '\')">📊 Voir les chiffres du mois</button></div>';
   } catch (e) { vider(); }
 }

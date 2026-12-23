@@ -274,29 +274,31 @@ async function telecharger(page, appel) {
       r.check('observateur : le visible', await page.evaluate(() => /Le visible/.test(document.getElementById('chiffres-mois-contenu').textContent)), true);
       r.check('observateur : jamais les comptes ni la page complète', await page.evaluate(() => !document.getElementById('chiffres-mois-cadre') && !/nadia/i.test(document.getElementById('chiffres-mois-contenu').textContent)), true);
       await page.evaluate(() => document.getElementById('chiffres-mois-fermer').click());
-      // Autre compte : ses chiffres seulement.
-      await page.evaluate(() => { window.__scenario.portee = 'compte'; window.__scenario.compte = 'agent1'; voirChiffresMois('2026-09'); });
-      await page.waitForSelector('#chiffres-mois-contenu', { timeout: 5000 });
-      r.check('compte : ses chiffres (3 dossiers)', await page.evaluate(() => /Votre compte/.test(document.getElementById('chiffres-mois-contenu').textContent) && />3</.test(document.getElementById('chiffres-mois-contenu').innerHTML)), true);
-      r.check('compte : pas de sélecteur, pas d\'autres comptes', await page.evaluate(() => !document.getElementById('chiffres-mois-vue') && !/nadia/i.test(document.getElementById('chiffres-mois-contenu').textContent)), true);
-      await page.evaluate(() => document.getElementById('chiffres-mois-fermer').click());
-      // Compte sans dossier ce mois-là.
-      await page.evaluate(() => { window.__scenario.compte = 'inconnu'; voirChiffresMois('2026-09'); });
-      await page.waitForSelector('#chiffres-mois-contenu', { timeout: 5000 });
-      r.check('compte sans chiffres : message clair', await page.evaluate(() => /Aucun chiffre ne vous concerne/.test(document.getElementById('chiffres-mois-contenu').textContent)), true);
       erreurs = erreurs.concat(errors); await ctx.close();
     }
     {
-      r.section('Autres rôles : le bandeau existe, le serveur filtre');
-      const { ctx, page, errors } = await ouvrir({ role: 'caissier', scenario: { moisChiffres: ['2026-06'] } });
-      await page.evaluate(() => { window.__srv.appels.length = 0; showView('stats');
-        document.getElementById('stats-date-from').value = '2026-06-01';
-        document.getElementById('stats-date-to').value = '2026-06-30';
-        setStatsPeriode('custom'); });
-      await page.waitForTimeout(600);
-      r.check('bandeau pour un caissier (le serveur limite ce qu\'il voit)', await page.evaluate(() => /Voir les chiffres du mois/.test(document.getElementById('bandeau-mois-archive').textContent)), true);
-      r.check('la liste des mois est lue, pas les chiffres', await page.evaluate(() => window.__srv.appels.filter(n => n === 'liste_chiffres_mois').length === 1 && window.__srv.appels.filter(n => n === 'get_chiffres_mois').length === 0), true);
-      erreurs = erreurs.concat(errors); await ctx.close();
+      r.section('Qui voit le bandeau : administrateur et observateur seulement');
+      const voit = async role => {
+        const { ctx, page, errors } = await ouvrir({ role, scenario: { moisChiffres: ['2026-06'] } });
+        await page.evaluate(() => { window.__srv.appels.length = 0; showView('stats');
+          document.getElementById('stats-date-from').value = '2026-06-01';
+          document.getElementById('stats-date-to').value = '2026-06-30';
+          setStatsPeriode('custom'); });
+        await page.waitForTimeout(600);
+        const res = await page.evaluate(() => ({
+          bandeau: /Voir les chiffres du mois/.test(document.getElementById('bandeau-mois-archive').textContent),
+          lectures: window.__srv.appels.filter(n => n === 'liste_chiffres_mois' || n === 'get_chiffres_mois').length }));
+        erreurs.push(...errors); await ctx.close();
+        return res;
+      };
+      const adm = await voit('admin'), obs = await voit('spectateur');
+      r.check('administrateur : bandeau', adm.bandeau, true);
+      r.check('observateur : bandeau', obs.bandeau, true);
+      for (const role of ['agent', 'caissier', 'responsable']) {
+        const x = await voit(role);
+        r.check(role + ' : aucun bandeau', x.bandeau, false);
+        r.check(role + ' : aucune lecture des chiffres', x.lectures, 0);
+      }
     }
     r.check('aucune erreur JS', erreurs.length, 0);
     if (erreurs.length) console.log(erreurs);
