@@ -52,11 +52,11 @@ function _tdrBornes(ref) {
 // « Goutte épaisse / TDR Paludisme » compte aussi, mais seulement s'il a un résultat).
 function _tdrDemande(res) {
   const c = (res && res._examens_coches) || {};
-  return Object.values(c).some(arr => (arr || []).some(l => /^TDR/i.test(String(l))));
+  return Object.values(c).some(arr => [].concat(arr || []).some(l => /^TDR/i.test(String(l))));
 }
 function _tdrMentionne(res) {
   const c = (res && res._examens_coches) || {};
-  return Object.values(c).some(arr => (arr || []).some(l => /TDR/i.test(String(l))));
+  return Object.values(c).some(arr => [].concat(arr || []).some(l => /TDR/i.test(String(l))));
 }
 function _tdrResultat(res) {
   const h = (res && res['Hématologie']) || {}, p = (res && res['Parasitologie']) || {};

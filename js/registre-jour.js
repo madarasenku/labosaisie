@@ -54,10 +54,12 @@ function _regShortExam(lab) {
 }
 
 // Liste des examens d'un dossier (forfait prénatal regroupé).
+// ✅ v13.277 — `_examens_coches` peut être un TABLEAU de libellés (ancien format, ex. dossier
+//   0224-0726) : `[].concat(x || [])` accepte tableau ET chaîne (sinon l'archive du mois plantait).
 function _regExamens(res) {
   const coches = (res && res._examens_coches) || {};
   const labels = [];
-  Object.values(coches).forEach(arr => (arr || []).forEach(l => labels.push(l)));
+  Object.values(coches).forEach(arr => [].concat(arr || []).forEach(l => labels.push(l)));
   if (labels.some(l => /pr[ée]natal/i.test(String(l)))) return 'Bilan prénatal (forfait)';
   const shorts = [];
   labels.forEach(l => { const s = _regShortExam(l); if (!shorts.includes(s)) shorts.push(s); });
