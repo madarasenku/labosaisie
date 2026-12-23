@@ -105,7 +105,7 @@ function _elecLibelleSemaine(b) {
 // Électrophorèse de l'hémoglobine cochée dans le dossier ?
 function _elecCochee(res) {
   const c = (res && res._examens_coches) || {};
-  return Object.values(c).some(arr => (arr || []).some(l => /lectrophor/i.test(String(l))));
+  return Object.values(c).some(arr => [].concat(arr || []).some(l => /lectrophor/i.test(String(l))));
 }
 // Profil Hb déjà rendu ? (résultat de l'électrophorèse)
 function _elecProfilRendu(res) {

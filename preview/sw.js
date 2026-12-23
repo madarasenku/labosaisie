@@ -31,8 +31,8 @@
    checkForUpdate() dans index.html).
    ============================================================ */
 
-const APP_VERSION = '13.276-t1';
-const CACHE = 'cpmi-labo-PREVIEW-v242';
+const APP_VERSION = '13.277-t1';
+const CACHE = 'cpmi-labo-PREVIEW-v243';
 const v = url => url + '?v=' + APP_VERSION;
 const famille = nom => nom.replace(/[\d.]+$/, '');   // 'cpmi-labo-v222' → 'cpmi-labo-v'
 
@@ -135,11 +135,31 @@ self.addEventListener('fetch', e => {
      centaines d'octets) : la page est toujours la dernière, sans retélécharger.
      Les actifs versionnés (?v=) gardent le cache normal : leur URL change à
      chaque version, donc ils ne peuvent pas être périmés. */
-  let versionne = false;
+  let versionne = false, immuable = false;
   try {
     const u = new URL(e.request.url);
     versionne = u.searchParams.has('v') || u.origin !== self.location.origin;
+    immuable = u.searchParams.has('v') && u.origin === self.location.origin;
   } catch (err) {}
+  /* ✅ v13.277 — Un fichier ?v=… ne change JAMAIS : son contenu est celui de cette
+     version. On le sert donc depuis le cache dès qu'on l'a (correspondance EXACTE),
+     sans repasser par le réseau. Avant, chaque démarrage retéléchargeait ~40
+     fichiers « d'abord réseau » : sur une connexion qui coupe un instant, un seul
+     fichier manquant (ex. periode-nav.js) laissait l'application à moitié chargée —
+     « majBandeauPeriode is not defined », Historique inutilisable. Absent du cache :
+     réseau, puis mise en cache pour la fois suivante. */
+  if (immuable) {
+    e.respondWith(
+      caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      })).catch(() => Response.error())
+    );
+    return;
+  }
   const requete = versionne ? e.request
     : fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' });
 
