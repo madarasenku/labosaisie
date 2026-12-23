@@ -611,6 +611,101 @@ function _resumeChiffres(mois, caisse, reductions, ristournes, info) {
   };
 }
 
+// ── Chiffres par portée (v13.278) ─────────────────────────────────
+//   Les chiffres d'un mois supprimé ne se montrent pas tous à tout le monde :
+//     • seconde porte (administrateur) : tout ;
+//     • observateur : le VISIBLE (ni masqués, ni comptes cachés au responsable) ;
+//     • tous les autres : les chiffres de LEUR compte seulement.
+//   Le serveur ne renvoie que la part permise à chacun ; ici on prépare les parts.
+/** Comptes cachés au responsable (même règle que le serveur : nadia, admin, hors_responsable, rôle admin). */
+async function _comptesHorsResp() {
+  const cache = new Set(['nadia', 'admin']);
+  try {
+    const { data, error } = await _sb.rpc('list_users_admin', { p_token: TK() });
+    if (!error && Array.isArray(data)) data.forEach(u => { if (u && (u.hors_responsable || u.role === 'admin')) cache.add(String(u.username || '').toLowerCase()); });
+  } catch (e) { /* repli : nadia et admin */ }
+  return cache;
+}
+const _montantPartOf = x => Number(x) || 0;
+function _chiffresVides() {
+  return { dossiers: 0, net: 0, nbPayes: 0, encaisse: 0, impayes: { nb: 0, total: 0 }, bpn: { nb: 0, total: 0 },
+           reductions: { nb: 0, total: 0 }, supplements: { nb: 0, total: 0 }, monnaieDue: 0,
+           parPoste: { Permanence: { nb: 0, total: 0 }, Garde: { nb: 0, total: 0 } }, parType: {}, parJour: {}, examens: {} };
+}
+/** Tous les chiffres d'un ensemble de dossiers (calculés ici, jamais relus depuis l'écran). */
+function _chiffresDe(recs) {
+  const F = _chiffresVides();
+  recs.forEach(r => {
+    const p = r.patient || {};
+    const net = _montantPartOf(r.montant);
+    const paye = p.paiement_status === 'paye';
+    F.dossiers++; F.net += net;
+    if (r.est_bpn) { F.bpn.nb++; F.bpn.total += net; }
+    else if (paye) { F.nbPayes++; F.encaisse += net; }
+    else { F.impayes.nb++; F.impayes.total += net; }
+    const rem = _montantPartOf(p.remise_montant);
+    if (rem < 0) { F.reductions.nb++; F.reductions.total -= rem; }
+    else if (rem > 0) { F.supplements.nb++; F.supplements.total += rem; }
+    const info = p.paiement_infos || {};
+    if (_montantPartOf(info.monnaie) > 0 && info.monnaie_remise === false) F.monnaieDue += _montantPartOf(info.monnaie);
+    const poste = (typeof posteDossier === 'function') ? posteDossier(r) : '';
+    if (F.parPoste[poste]) { F.parPoste[poste].nb++; F.parPoste[poste].total += net; }
+    (typeof getRecordTypes === 'function' ? getRecordTypes(r) : []).forEach(t => {
+      (F.parType[t] = F.parType[t] || { nb: 0 }).nb++;
+    });
+    const j = _jourServiceArchive(r);
+    const J = F.parJour[j] = F.parJour[j] || { nb: 0, net: 0, encaisse: 0 };
+    J.nb++; J.net += net; if (!r.est_bpn && paye) J.encaisse += net;
+    Object.values((r.resultats && r.resultats._examens_coches) || {}).flat().forEach(l => {
+      const k = String(l); F.examens[k] = (F.examens[k] || 0) + 1;
+    });
+  });
+  return F;
+}
+/** { visible, comptes:{ compte → chiffres + encaissements faits par ce compte } } */
+function _chiffresParPortee(recs, horsResp) {
+  const nom = u => String(u || '?').toLowerCase();
+  const visibles = recs.filter(r => !r.restrictedBy && !horsResp.has(nom(r.createdBy)));
+  const parCompte = {};
+  recs.forEach(r => { (parCompte[nom(r.createdBy)] = parCompte[nom(r.createdBy)] || []).push(r); });
+  const comptes = {};
+  Object.entries(parCompte).forEach(([u, l]) => { comptes[u] = _chiffresDe(l); });
+  // Encaissements faits par chaque compte (sur n'importe quel dossier du mois).
+  recs.forEach(r => {
+    const p = r.patient || {}, info = p.paiement_infos || {};
+    if (p.paiement_status !== 'paye' || !info.agent || r.est_bpn) return;
+    const u = nom(info.agent);
+    const C = comptes[u] = comptes[u] || _chiffresVides();
+    const E = C.encaissePar = C.encaissePar || { nb: 0, total: 0 };
+    E.nb++; E.total += _montantPartOf(r.montant);
+  });
+  return { version: 1, visible: _chiffresDe(visibles), comptes };
+}
+/** Un bloc de chiffres en HTML (tableaux simples, lisibles sur téléphone). */
+function _blocChiffresHTML(F, titre) {
+  if (!F) return '<p style="color:var(--text-muted)">Aucun chiffre ne vous concerne pour ce mois.</p>';
+  const L = (a, b) => '<tr><td>' + esc(a) + '</td><td style="text-align:right;font-weight:700">' + b + '</td></tr>';
+  const T = (titreT, lignes) => '<h4 style="margin:14px 0 4px">' + esc(titreT) + '</h4><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tbody>' + lignes + '</tbody></table>';
+  const parJour = Object.entries(F.parJour || {}).sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([j, x]) => '<tr><td>' + esc(j.split('-').reverse().join('/')) + '</td><td style="text-align:right">' + x.nb + '</td><td style="text-align:right">' + _f(x.net) + '</td><td style="text-align:right">' + _f(x.encaisse) + '</td></tr>').join('');
+  const examens = Object.entries(F.examens || {}).sort((a, b) => b[1] - a[1]).slice(0, 25)
+    .map(([k, n]) => L(k, n)).join('');
+  const types = Object.entries(F.parType || {}).map(([k, x]) => L(k, x.nb)).join('');
+  return '<div>' + (titre ? '<h3 style="margin:0 0 6px">' + esc(titre) + '</h3>' : '')
+    + T('Résumé', L('Dossiers', F.dossiers) + L('Montant des dossiers', _F(F.net))
+        + L('Encaissé (' + F.nbPayes + ' dossiers payés)', _F(F.encaisse))
+        + L('Non encaissés (' + F.impayes.nb + ')', _F(F.impayes.total))
+        + L('Bilans prénatals (' + F.bpn.nb + ')', _F(F.bpn.total))
+        + L('Réductions (' + F.reductions.nb + ')', _F(F.reductions.total))
+        + L('Suppléments (' + F.supplements.nb + ')', _F(F.supplements.total))
+        + L('Monnaie non rendue', _F(F.monnaieDue))
+        + (F.encaissePar ? L('Encaissements faits par ce compte (' + F.encaissePar.nb + ')', _F(F.encaissePar.total)) : ''))
+    + T('Permanence / garde', L('Permanence (' + F.parPoste.Permanence.nb + ')', _F(F.parPoste.Permanence.total)) + L('Garde (' + F.parPoste.Garde.nb + ')', _F(F.parPoste.Garde.total)))
+    + (types ? T('Analyses', types) : '')
+    + (parJour ? '<h4 style="margin:14px 0 4px">Jour par jour</h4><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr><th style="text-align:left">Jour</th><th style="text-align:right">Dossiers</th><th style="text-align:right">Montant</th><th style="text-align:right">Encaissé</th></tr></thead><tbody>' + parJour + '</tbody></table>' : '')
+    + (examens ? T('Examens les plus demandés', examens) : '') + '</div>';
+}
+
 // ── Construction complète ─────────────────────────────────────────
 /**
  * Construit l'archive du mois et renvoie { blob, nom, info }.
@@ -664,7 +759,9 @@ async function construireArchiveMois(mois, avance) {
   const pageCaisse = _caisseHTML(mois, caisse, lignes, reductions, ristournes, maintenant);
   // ✅ v13.276 — Les chiffres du mois, gardés sur le serveur avec le ZIP : on les
   //   ouvre quand on va dans un mois supprimé de l'application.
-  info.chiffres = { resume: _resumeChiffres(mois, caisse, reductions, ristournes, info), page: pageCaisse };
+  const horsResp = await _comptesHorsResp();
+  info.chiffres = { resume: _resumeChiffres(mois, caisse, reductions, ristournes, info), page: pageCaisse,
+                    portee: _chiffresParPortee(recs, horsResp) };
   const debut = [
     { nom: dossierRacine + '0_Sommaire.html', contenu: _sommaireHTML(mois, lignes, info, maintenant) },
     { nom: dossierRacine + '1_Registre_du_mois.html', contenu: _registreHTML(mois, lignes, maintenant) },
@@ -831,7 +928,7 @@ async function envoyerArchiveServeur(mois, blob, nom, chiffres, avance) {
     if (chiffres) {
       if (avance) avance('envoi des chiffres du mois…');
       const rep = await _appelServeur('enregistrer_chiffres_mois', {
-        p_token: TK(), p_mois: mois, p_resume: chiffres.resume, p_page: chiffres.page });
+        p_token: TK(), p_mois: mois, p_resume: chiffres.resume, p_page: chiffres.page, p_portee: chiffres.portee });
       if (!rep || rep.error || rep.data !== 'ok') return { ok: false, motif: _motifEnvoi(rep) };
       _moisAvecChiffres = null;            // la liste des mois à chiffres est à relire
     }
@@ -909,27 +1006,55 @@ async function telechargerArchiveServeur(mois) {
   } finally { hideLoading(); }
 }
 
-/** Fenêtre des chiffres d'un mois (page « caisse et statistiques » gardée au serveur). */
+/** Fenêtre des chiffres d'un mois supprimé de l'application.
+ *  Le serveur ne renvoie que la part permise : tout (seconde porte), le visible
+ *  (observateur) ou les chiffres du compte connecté (tous les autres). */
 async function voirChiffresMois(mois) {
-  if (!isAdmin()) { toast('Réservé à l\'administrateur', 'err'); return; }
   showLoading('Chiffres de ' + _libelleMois(mois) + '…');
   let rep;
   try { rep = await _appelServeur('get_chiffres_mois', { p_token: TK(), p_mois: mois }); } finally { hideLoading(); }
-  if (rep.error || !rep.data || rep.data.erreur || typeof rep.data.page !== 'string') {
+  if (rep.error || !rep.data || rep.data.erreur) {
     toast('Chiffres indisponibles : ' + _motifEnvoi(rep.error ? rep : { data: rep.data && rep.data.erreur }), 'err'); return;
   }
+  const d = rep.data;
   const old = document.getElementById('chiffres-mois-backdrop');
   if (old) old.remove();
   const bd = document.createElement('div');
   bd.id = 'chiffres-mois-backdrop';
   bd.className = 'modal-backdrop';
   bd.style.display = 'flex';
+  const portee = d.portee === 'tout' ? 'Tout (seconde porte)' : d.portee === 'visible' ? 'Le visible' : 'Votre compte';
   bd.innerHTML = '<div class="modal-box" style="max-width:980px;width:96vw;height:90vh;display:flex;flex-direction:column;padding:12px">'
-    + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="modal-title" style="margin:0;flex:1">📊 Chiffres de ' + esc(_libelleMois(mois)) + '</div>'
+    + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><div class="modal-title" style="margin:0;flex:1">📊 Chiffres de '
+    + esc(_libelleMois(mois)) + ' <span style="font-size:12px;font-weight:600;color:var(--text-muted)">— ' + esc(portee) + '</span></div>'
+    + (d.portee === 'tout' ? '<select id="chiffres-mois-vue" aria-label="Vue" style="width:auto;min-width:170px"></select>' : '')
     + '<button class="btn btn-outline" id="chiffres-mois-fermer">Fermer</button></div>'
-    + '<iframe id="chiffres-mois-cadre" sandbox title="Chiffres du mois" style="flex:1;border:1px solid var(--border);border-radius:8px;background:#fff;width:100%"></iframe></div>';
+    + '<div id="chiffres-mois-contenu" style="flex:1;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff;padding:10px"></div></div>';
   document.body.appendChild(bd);
-  document.getElementById('chiffres-mois-cadre').srcdoc = rep.data.page;
+  const zone = document.getElementById('chiffres-mois-contenu');
+  const montrer = vue => {
+    if (vue === 'tout') {
+      zone.style.padding = '0';
+      zone.innerHTML = '<iframe id="chiffres-mois-cadre" sandbox title="Chiffres du mois" style="border:0;width:100%;height:100%;background:#fff"></iframe>';
+      document.getElementById('chiffres-mois-cadre').srcdoc = d.page || '';
+      return;
+    }
+    zone.style.padding = '10px';
+    if (vue === 'visible') zone.innerHTML = _blocChiffresHTML(d.visible, 'Le visible (ce que voit l\'observateur)');
+    else if (vue.indexOf('compte:') === 0) zone.innerHTML = _blocChiffresHTML((d.comptes || {})[vue.slice(7)], 'Compte « ' + vue.slice(7) + ' »');
+  };
+  if (d.portee === 'tout') {
+    const sel = document.getElementById('chiffres-mois-vue');
+    const comptes = Object.entries(d.comptes || {}).sort((a, b) => ((b[1] && b[1].dossiers) || 0) - ((a[1] && a[1].dossiers) || 0));
+    sel.innerHTML = '<option value="tout">Tout — caisse et statistiques</option><option value="visible">Le visible (observateur)</option>'
+      + comptes.map(([u, F]) => '<option value="compte:' + esc(u) + '">Compte ' + esc(u) + ' (' + ((F && F.dossiers) || 0) + ' dossiers)</option>').join('');
+    sel.addEventListener('change', () => montrer(sel.value));
+    montrer('tout');
+  } else if (d.portee === 'visible') {
+    zone.innerHTML = _blocChiffresHTML(d.visible, 'Le visible');
+  } else {
+    zone.innerHTML = _blocChiffresHTML(d.compte, 'Votre compte' + (d.utilisateur ? ' (' + d.utilisateur + ')' : ''));
+  }
   const fin = () => bd.remove();
   document.getElementById('chiffres-mois-fermer').addEventListener('click', fin);
   bd.addEventListener('click', e => { if (e.target === bd) fin(); });
@@ -958,7 +1083,7 @@ async function majBandeauMoisArchive() {
   if (!zone) return;
   const vider = () => { zone.innerHTML = ''; };
   try {
-    if (typeof isAdmin !== 'function' || !isAdmin() || typeof getStatsDateRange !== 'function') return vider();
+    if (typeof getStatsDateRange !== 'function' || typeof _currentUser === 'undefined' || !_currentUser || _currentUser.role === 'prescripteur') return vider();
     const { from, to } = getStatsDateRange();
     if (!from || !to || String(from).slice(0, 7) !== String(to).slice(0, 7)) return vider();
     const mois = String(from).slice(0, 7);
@@ -968,7 +1093,7 @@ async function majBandeauMoisArchive() {
     if (!dispo.has(mois) || String(encore.from).slice(0, 7) !== mois) return vider();
     zone.innerHTML = '<div class="card" style="margin-bottom:16px;border-left:4px solid #1d4ed8;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">'
       + '<div style="flex:1;min-width:220px"><strong>' + esc(_libelleMois(mois)) + ' n\'est plus dans l\'application.</strong>'
-      + '<div style="font-size:12.5px;color:var(--text-muted)">Ses dossiers sont archivés ; les chiffres du mois sont gardés sur le serveur.</div></div>'
+      + '<div style="font-size:12.5px;color:var(--text-muted)">Ses dossiers sont archivés ; les chiffres du mois sont gardés sur le serveur (vous ne voyez que ceux qui vous concernent).</div></div>'
       + '<button class="btn btn-primary" onclick="voirChiffresMois(\'' + mois + '\')">📊 Voir les chiffres du mois</button></div>';
   } catch (e) { vider(); }
 }
