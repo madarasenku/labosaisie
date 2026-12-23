@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjM4IiBmaWxsPSIjMWE0NDgwIi8+PHBhdGggZD0iTTk2IDU0Yy0xNiAwLTMwIDEyLjYtMzAgMzEuNSAwIDE0LjQgOC43IDI3IDIxIDMzLjl2MTAuMmMtMTMuNSAzLTI0IDEwLjgtMjguMiAyMWg3NC40Yy00LjItMTAuMi0xNS0xOC0yOC44LTIxdi0xMC4yYzEyLjMtNi45IDIxLTE5LjUgMjEtMzMuOUMxMjYgNjYuNiAxMTIgNTQgOTYgNTR6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iOTYiIGN5PSI0MiIgcj0iMTAiIGZpbGw9IiNmZmYiLz48ZyBmaWxsPSIjZmJiZjI0Ij48cmVjdCB4PSIxMzgiIHk9IjEyMCIgd2lkdGg9IjkuNiIgaGVpZ2h0PSIzMyIgcng9IjMuNiIvPjxyZWN0IHg9IjEyNCIgeT0iMTMzIiB3aWR0aD0iMzMiIGhlaWdodD0iOS42IiByeD0iMy42Ii8+PC9nPjwvc3ZnPg==">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjM4IiBmaWxsPSIjMWE0NDgwIi8+PHBhdGggZD0iTTk2IDU0Yy0xNiAwLTMwIDEyLjYtMzAgMzEuNSAwIDE0LjQgOC43IDI3IDIxIDMzLjl2MTAuMmMtMTMuNSAzLTI0IDEwLjgtMjguMiAyMWg3NC40Yy00LjItMTAuMi0xNS0xOC0yOC44LTIxdi0xMC4yYzEyLjMtNi45IDIxLTE5LjUgMjEtMzMuOUMxMjYgNjYuNiAxMTIgNTQgOTYgNTR6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iOTYiIGN5PSI0MiIgcj0iMTAiIGZpbGw9IiNmZmYiLz48ZyBmaWxsPSIjZmJiZjI0Ij48cmVjdCB4PSIxMzgiIHk9IjEyMCIgd2lkdGg9IjkuNiIgaGVpZ2h0PSIzMyIgcng9IjMuNiIvPjxyZWN0IHg9IjEyNCIgeT0iMTMzIiB3aWR0aD0iMzMiIGhlaWdodD0iOS42IiByeD0iMy42Ii8+PC9nPjwvc3ZnPg==">
 <link id="pwa-manifest" rel="manifest">
-<link rel="stylesheet" href="./vendor/fonts/poppins.css?v=13.276">
+<link rel="stylesheet" href="./vendor/fonts/poppins.css?v=13.277">
 <!-- ✅ v13.69 — BIBLIOTHÈQUES HÉBERGÉES LOCALEMENT (dossier vendor/)
      Auparavant chargées depuis cdnjs / jsdelivr. Deux raisons du changement :
        1. Sécurité — un CDN compromis pouvait injecter du code arbitraire dans
@@ -40,16 +40,51 @@
      bien après l'affichage. Les sortir du chemin de rendu accélère l'ouverture
      (surtout pour l'agent qui ne les utilise pas). Supabase reste synchrone :
      la session en a besoin immédiatement au chargement. -->
-<script src="./vendor/exceljs-4.4.0.min.js?v=13.276" defer></script>
-<script src="./vendor/chart-4.4.1.umd.js?v=13.276" defer></script>
-<script src="./vendor/supabase-2.39.7.umd.js?v=13.276"></script>
-<script src="./vendor/jspdf-2.5.1.umd.min.js?v=13.276" defer></script>
-<script src="./vendor/jspdf-autotable-3.8.2.min.js?v=13.276" defer></script>
+<script src="./vendor/exceljs-4.4.0.min.js?v=13.277" defer></script>
+<script src="./vendor/chart-4.4.1.umd.js?v=13.277" defer></script>
+<script src="./vendor/supabase-2.39.7.umd.js?v=13.277"></script>
+<script src="./vendor/jspdf-2.5.1.umd.min.js?v=13.277" defer></script>
+<script src="./vendor/jspdf-autotable-3.8.2.min.js?v=13.277" defer></script>
 <!-- ✅ v13.53 — Générateur QR intégré (fonctionne hors-ligne, sans CDN) -->
-<script src="./js/qr-generator.js?v=13.276" defer></script>
-<link rel="stylesheet" href="./css/app.css?v=13.276">
+<script>
+/* ✅ v13.277 — GARDE « CHARGEMENT INCOMPLET ». Si la connexion coupe un instant,
+   un seul fichier .js peut manquer (ex. periode-nav.js) : l'application démarre
+   « à moitié » et affiche des erreurs techniques (« majBandeauPeriode is not
+   defined ») sans dire pourquoi. On note ici tout script qui n'a pas pu se
+   charger ; à la fin du chargement, on recharge UNE fois seule, puis on affiche un
+   bandeau clair avec un bouton « Recharger » si le fichier manque toujours. */
+(function () {
+  var manquants = [], CLE = 'labo_reprise_chargement';
+  window.__scriptsManquants = manquants;
+  window.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (t && t.tagName === 'SCRIPT' && t.src) manquants.push(String(t.src).split('?')[0].split('/').pop());
+  }, true);
+  window.addEventListener('load', function () {
+    if (!manquants.length) { try { sessionStorage.removeItem(CLE); } catch (e) {} return; }
+    var deja = false;
+    try { deja = sessionStorage.getItem(CLE) === '1'; sessionStorage.setItem(CLE, '1'); } catch (e) {}
+    if (!deja) { location.reload(); return; }
+    var b = document.createElement('div');
+    b.id = 'chargement-incomplet';
+    b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:10px 14px;'
+      + 'font:600 13.5px/1.4 sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center';
+    b.appendChild(document.createTextNode('⚠️ Chargement incomplet : ' + manquants.join(', ')
+      + ' n\u2019a pas pu être chargé (connexion ?). Les écrans peuvent mal fonctionner.'));
+    var bt = document.createElement('button');
+    bt.textContent = 'Recharger';
+    bt.style.cssText = 'background:#fff;color:#b91c1c;border:0;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer';
+    bt.onclick = function () { try { sessionStorage.removeItem(CLE); } catch (e) {} location.reload(); };
+    b.appendChild(bt);
+    document.body.appendChild(b);
+  });
+})();
+</script>
+<script src="./js/qr-generator.js?v=13.277" defer></script>
+<link rel="stylesheet" href="./css/app.css?v=13.277">
 <!-- Nouvelle interface (jour « Médical frais » / nuit « Sombre élégant ») -->
-<link rel="stylesheet" href="./css/theme.css?v=13.276">
+<link rel="stylesheet" href="./css/theme.css?v=13.277">
 </head>
 <body>
 <!-- ✅ v13.138 — Badge de version : permet de vérifier d'un coup d'œil quelle
@@ -94,7 +129,7 @@
 <!-- Canvas arrière-plan animé CPMI -->
 <canvas id="cpmi-bg-canvas"></canvas>
 
-<script src="./js/pwa-manifest.js?v=13.276"></script>
+<script src="./js/pwa-manifest.js?v=13.277"></script>
 
   <div id="record-preview" class="record-preview"></div>
 
@@ -2684,21 +2719,21 @@
 
 <div id="toast"></div>
 
-<script src="./js/periode-nav.js?v=13.276"></script>
-<script src="./js/donnees-analyses.js?v=13.276"></script>
-<script src="./js/dfg.js?v=13.276"></script>
-<script src="./js/navigation.js?v=13.276"></script>
-<script src="./js/supabase-db.js?v=13.276"></script>
-<script src="./js/historique.js?v=13.276"></script>
-<script src="./js/export-excel.js?v=13.276"></script>
-<script src="./js/prescripteurs.js?v=13.276"></script>
-<script src="./js/saisie.js?v=13.276"></script>
-<script src="./js/completude.js?v=13.276"></script>
-<script src="./js/grille.js?v=13.276"></script>
-<script src="./js/ui-auth.js?v=13.276"></script>
-<script src="./js/session-pwa.js?v=13.276"></script>
-<script src="./js/ambiance.js?v=13.276"></script>
-<script src="./js/saisie-mobile.js?v=13.276"></script>
+<script src="./js/periode-nav.js?v=13.277"></script>
+<script src="./js/donnees-analyses.js?v=13.277"></script>
+<script src="./js/dfg.js?v=13.277"></script>
+<script src="./js/navigation.js?v=13.277"></script>
+<script src="./js/supabase-db.js?v=13.277"></script>
+<script src="./js/historique.js?v=13.277"></script>
+<script src="./js/export-excel.js?v=13.277"></script>
+<script src="./js/prescripteurs.js?v=13.277"></script>
+<script src="./js/saisie.js?v=13.277"></script>
+<script src="./js/completude.js?v=13.277"></script>
+<script src="./js/grille.js?v=13.277"></script>
+<script src="./js/ui-auth.js?v=13.277"></script>
+<script src="./js/session-pwa.js?v=13.277"></script>
+<script src="./js/ambiance.js?v=13.277"></script>
+<script src="./js/saisie-mobile.js?v=13.277"></script>
 
 <!-- ✅ v13.201 — Barre d'onglets mobile (paradigme maquette mobile). Affichée
      uniquement sur téléphone (≤ 640px). Réutilise showView ; visibilité/actif
@@ -2967,19 +3002,19 @@
   <div class="loading-label" id="loading-label">Chargement…</div>
 </div>
 
-<script src="./js/stats.js?v=13.276"></script>
-<script src="./js/compte-rendu.js?v=13.276"></script>
-<script src="./js/impression.js?v=13.276"></script>
-<script src="./js/export-pdf.js?v=13.276"></script>
-<script src="./js/sauvegarde.js?v=13.276"></script>
-<script src="./js/cloture-caisse.js?v=13.276"></script>
-<script src="./js/registre-jour.js?v=13.276"></script>
-<script src="./js/electrophorese.js?v=13.276"></script>
-<script src="./js/tdr.js?v=13.276"></script>
-<script src="./js/enveloppes.js?v=13.276"></script>
-<script src="./js/coffre.js?v=13.276"></script>
-<script src="./js/cahier-jaune.js?v=13.276"></script>
-<script src="./js/archive-mois.js?v=13.276"></script>
+<script src="./js/stats.js?v=13.277"></script>
+<script src="./js/compte-rendu.js?v=13.277"></script>
+<script src="./js/impression.js?v=13.277"></script>
+<script src="./js/export-pdf.js?v=13.277"></script>
+<script src="./js/sauvegarde.js?v=13.277"></script>
+<script src="./js/cloture-caisse.js?v=13.277"></script>
+<script src="./js/registre-jour.js?v=13.277"></script>
+<script src="./js/electrophorese.js?v=13.277"></script>
+<script src="./js/tdr.js?v=13.277"></script>
+<script src="./js/enveloppes.js?v=13.277"></script>
+<script src="./js/coffre.js?v=13.277"></script>
+<script src="./js/cahier-jaune.js?v=13.277"></script>
+<script src="./js/archive-mois.js?v=13.277"></script>
 
 <script>
 /* ── Navigation rapide dans les tables de résultats (v13.95) ──────────────
