@@ -27,6 +27,13 @@ const { serve, openApp, createReporter, setField } = require('./helpers');
     await page.waitForTimeout(300);
     await setField(page, 'p_nom', 'PATIENT VENDREDI');
     await setField(page, 'p_date', '2026-08-21'); // vendredi verrouillé
+    // v13.279 — le prescripteur est obligatoire : on en choisit un (comme à l'accueil).
+    await page.evaluate(() => {
+      const s = document.getElementById('p_prescripteur_id');
+      if (s && !s.querySelector('option[value="1"]')) s.insertAdjacentHTML('beforeend', '<option value="1">DR ALPHA</option>');
+      if (typeof _prescripteurs !== 'undefined' && !_prescripteurs.some(x => x.id == 1)) _prescripteurs.push({ id: 1, nom: 'DR ALPHA', actif: true });
+      s.value = '1'; onPrescripteurChange();
+    });
     await page.evaluate(() => { const c = document.getElementById('ex_nfs'); if (c) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } if (typeof calcFicheTotal === 'function') calcFicheTotal(); });
 
     await page.evaluate(() => enregistrerFicheIdentif());

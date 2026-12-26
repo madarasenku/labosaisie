@@ -15,7 +15,8 @@ Points mis en attente le 27/10/2026, à la demande de l'administrateur.
 - [ ] Régénérer le SQL d'installation des bases clientes : celui de la v13.266 n'a pas
       les fonctions de la v13.268–269 (archive notée, suppression d'un mois archivé)
       ni la règle corrigée de la journée de service (jour_dossier, v13.271).
-- [ ] Reporter la v13.278 (chiffres des mois supprimés filtrés par rôle : tout / visible / son compte ;
+- [ ] Reporter la v13.279 (cahiers numérotés par colonne, réduction conservée à la modification,
+      prescripteur obligatoire et nom de l'externe conservé — aucun SQL), la v13.278 (chiffres des mois supprimés filtrés par rôle : tout / visible / son compte ;
       SQL « LaboSaisie-v13.278-archives-serveur-complet.sql » à la place de celui de la v13.276),
       la v13.277 (garde « chargement incomplet » et fichiers versionnés servis du
       cache : démarrage plus rapide et plus sûr), la v13.276 (archives et chiffres du mois

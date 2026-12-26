@@ -231,13 +231,20 @@ function renderCahierJaune() {
   let totalMois = 0;
 
   // ✅ v13.87 — Chaque écriture reste visible avec le nom de la patiente et
-  // son montant, précédée d'un NUMÉRO D'ORDRE continu sur le mois. Une somme
-  // seule (« 20000 ») ne permet pas de pointer le cahier contre les
-  // dossiers ; un numéro d'ordre permet de dire « le n° 14 » sans ambiguïté.
+  // son montant, précédée d'un NUMÉRO D'ORDRE. Une somme seule (« 20000 ») ne
+  // permet pas de pointer le cahier contre les dossiers ; un numéro d'ordre
+  // permet de dire « le n° 14 » sans ambiguïté.
+  // ✅ v13.279 — Chaque COLONNE a sa propre numérotation (1, 2, 3… sur le mois),
+  //   dans l'ordre des jours : « SFHG n° 12 » et « SOUS TRAITANCE n° 12 » sont
+  //   deux lignes différentes. Avant, un seul compteur courait sur toutes les colonnes.
   const numeros = {};
+  const compteurColonne = {};
   [...ecritures]
     .sort((a, b) => String(a.jour).localeCompare(String(b.jour)) || (a.id - b.id))
-    .forEach((e, i) => { numeros[e.id] = i + 1; });
+    .forEach(e => {
+      compteurColonne[e.colonne_id] = (compteurColonne[e.colonne_id] || 0) + 1;
+      numeros[e.id] = compteurColonne[e.colonne_id];
+    });
 
   // L'explication d'un report automatique a la forme
   // « BPN interne — NOM (0092-0826) » : on en extrait le nom pour l'afficher
@@ -362,7 +369,7 @@ function renderCahierJaune() {
     + '</tr></tfoot></table></div>'
     + blocST
     + '<div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">'
-    + 'Les montants négatifs sont des sorties. Survolez une cellule pour en voir le détail. '
+    + 'Les montants négatifs sont des sorties. Chaque colonne est numérotée à part. Survolez une cellule pour en voir le détail. '
     + '☀️ = Permanence (8h–16h30) · 🌙 = Garde (16h30–8h).'
     + (_cahierEstNoir() ? '' : ' Les bilans prénatals internes y sont reportés automatiquement.')
     + '</div>';

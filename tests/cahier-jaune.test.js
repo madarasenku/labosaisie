@@ -110,16 +110,17 @@ const preparer = (page, extra) => page.evaluate(([cols, ecr, sup]) => {
     r.check('la seconde aussi', /DIALLO FATOU/.test(cellules.sfpmi), true);
     r.check('chacune avec son montant',
             (cellules.sfpmi.match(/10\s?000/g) || []).length >= 2, true);
-    // Numéro d'ordre continu sur le MOIS : le 1er juin porte le n° 1 et le
-    // n° 2, donc le 3 juin commence au n° 3.
-    r.check('numéro d\'ordre du mois', /\b3\.\s*KOUAME AYA/.test(cellules.sfpmi), true);
-    // Le n° 4 revient à la sortie SOUS-TRAITANCE du même jour : la
-    // numérotation court sur TOUT le mois, colonnes confondues, dans l'ordre
-    // de saisie. DIALLO FATOU porte donc le n° 5.
+    // ✅ v13.279 — Chaque COLONNE a sa propre numérotation (avant : un compteur unique
+    // sur toutes les colonnes, KOUAME AYA n°3 et DIALLO FATOU n°5). Dans SFPMI : le
+    // 1er juin porte le n° 1, donc KOUAME AYA (3 juin) est le n° 2 et DIALLO FATOU le n° 3.
     // Pas de \b devant le chiffre : dans textContent les lignes se collent
-    // (« …10 0005. DIALLO… »), et « 0 » suivi de « 5 » n'offre aucune
+    // (« …10 0003. DIALLO… »), et « 0 » suivi de « 3 » n'offre aucune
     // frontière de mot. Le rendu à l'écran, lui, est bien sur deux lignes.
-    r.check('et il s\'incrémente', /5\.\s*DIALLO FATOU/.test(cellules.sfpmi), true);
+    r.check('numéro d\'ordre dans la colonne', /\b2\.\s*KOUAME AYA/.test(cellules.sfpmi), true);
+    r.check('et il s\'incrémente dans la colonne', /3\.\s*DIALLO FATOU/.test(cellules.sfpmi), true);
+    // SOUS-TRAITANCE a sa propre série : sa 1re écriture est le 1er juin, celle du
+    // 3 juin est donc la n° 2 (et non la n° 4 comme avec un compteur unique).
+    r.check('la sortie SOUS-TRAITANCE a sa propre série', /^2\./.test(cellules.soust), true);
     r.check('le sous-total de la cellule reste affiché',
             /20\s?000/.test(cellules.sfpmi), true);
     // La cellule contient désormais « n°. libellé montant » : on cherche le
