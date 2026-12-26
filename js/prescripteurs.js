@@ -30,14 +30,55 @@ function refreshPrescripteurSelects() {
   });
 }
 
+const _estPrescExterne = p => !!p && /^externe$/i.test(String(p.nom || '').trim());
+
+// ✅ v13.279 — « EXTERNE » n'est pas un nom de prescripteur : c'est une catégorie. Le
+//   NOM RÉEL du prescripteur externe se saisit dans la case du dessous. Avant, choisir
+//   EXTERNE (ou rouvrir un dossier externe) remplaçait ce nom par « EXTERNE » : le
+//   prescripteur s'effaçait. Désormais le nom saisi est gardé, et il est obligatoire.
 function onPrescripteurChange() {
   const sel = document.getElementById('p_prescripteur_id');
   const id = sel?.value;
   const presc = _prescripteurs.find(p => p.id == id);
-  if (presc) {
-    const medEl = document.getElementById('p_medecin');
-    if (medEl) medEl.value = presc.nom; // ✅ v13.29 — toujours synchroniser, même si déjà rempli
+  const medEl = document.getElementById('p_medecin');
+  if (!medEl) return;
+  if (presc && _estPrescExterne(presc)) {
+    const v = (medEl.value || '').trim();
+    // On efface seulement ce que l'application a elle-même écrit (le nom du
+    // prescripteur précédent) ou le mot « EXTERNE » ; un nom saisi ou chargé reste.
+    if (!v || /^externe$/i.test(v) || v === medEl.dataset.auto) { medEl.value = ''; delete medEl.dataset.auto; }
+    medEl.placeholder = 'NOM DU PRESCRIPTEUR EXTERNE (obligatoire)';
+    if (!medEl.value) { try { medEl.focus(); } catch (e) {} }
+  } else {
+    medEl.placeholder = 'OU SAISIR MANUELLEMENT...';
+    if (presc) { medEl.value = presc.nom; medEl.dataset.auto = presc.nom; } // ✅ v13.29 — toujours synchroniser, même si déjà rempli
   }
+}
+// Une frappe dans la case du nom la fait compter comme SAISIE (plus jamais effacée).
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'p_medecin' && e.target.dataset) delete e.target.dataset.auto;
+});
+
+/** Prescripteur obligatoire ; « EXTERNE » exige le nom du prescripteur. Vrai si tout est bon. */
+function validerPrescripteur() {
+  const sel = document.getElementById('p_prescripteur_id');
+  if (!sel) return true;                                        // écran sans ce champ
+  const med = document.getElementById('p_medecin');
+  const nom = String((med && med.value) || '').trim();
+  if (!sel.value) {
+    // Liste des prescripteurs injoignable (hors-ligne) : on accepte un nom saisi à la main.
+    if (!(_prescripteurs || []).length && nom) return true;
+    toast('Choisissez le prescripteur (obligatoire)', 'err');
+    try { sel.focus(); } catch (e) {}
+    return false;
+  }
+  const presc = (_prescripteurs || []).find(p => p.id == sel.value);
+  if (_estPrescExterne(presc) && (!nom || /^externe$/i.test(nom))) {
+    toast('Prescripteur externe : saisissez son nom (obligatoire)', 'err');
+    try { med && med.focus(); } catch (e) {}
+    return false;
+  }
+  return true;
 }
 
 function showAddPrescripteur() {

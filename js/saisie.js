@@ -686,9 +686,19 @@ function _prefillReduction(patient) {
   const typeEl = document.getElementById('remise-type');
   const valEl  = document.getElementById('remise-valeur');
   if (!typeEl || !valEl) return;
-  const t = (patient && patient.remise_type) || 'aucune';
-  typeEl.value = (t === 'montant' || t === 'pct') ? t : 'aucune';
-  valEl.value  = (patient && patient.remise_valeur != null) ? patient.remise_valeur : 0;
+  // ✅ v13.279 — Les types enregistrés sont remise_montant / remise_pct /
+  //   supp_montant / supp_pct. Seuls les anciens « montant » et « pct » étaient
+  //   reconnus ici : toute réduction récente retombait sur « Aucun » à l'ouverture
+  //   de la modification, et l'enregistrement l'effaçait. Il fallait la refaire.
+  const rm = Number(patient && patient.remise_montant) || 0;
+  let t = (patient && patient.remise_type) || '';
+  if (t === 'montant') t = 'remise_montant'; else if (t === 'pct') t = 'remise_pct';
+  if (!['remise_montant', 'remise_pct', 'supp_montant', 'supp_pct'].includes(t)) {
+    t = rm < 0 ? 'remise_montant' : rm > 0 ? 'supp_montant' : 'aucune';   // montant sans type : on le déduit du signe
+  }
+  typeEl.value = t;
+  valEl.value  = (patient && patient.remise_valeur != null && t !== 'aucune') ? patient.remise_valeur
+               : (t === 'aucune' ? 0 : Math.abs(rm));
   const demEl = document.getElementById('remise-demandeur');
   if (demEl) demEl.value = (patient && patient.remise_demandee_par) || '';
 }
@@ -984,6 +994,7 @@ async function enregistrerFicheIdentif() {
   // résultats pourront être complétés plus tard en éditant le dossier.
   const p = getPatient();
   if (!validatePatient(p)) return;
+  if (!validerPrescripteur()) return;     // ✅ v13.279 — prescripteur obligatoire
 
   // Récupérer tous les examens cochés (tous onglets confondus)
   const catalogue = getCatalogueComplet();
