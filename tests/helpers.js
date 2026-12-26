@@ -165,8 +165,13 @@ async function openApp(opts = {}) {
   const SANDBOX_CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const launchOpts = { headless: true, args: ['--no-sandbox'] };
   if (fs.existsSync(SANDBOX_CHROME)) launchOpts.executablePath = SANDBOX_CHROME;
-  const ctx = await chromium.launchPersistentContext(
-    fs.mkdtempSync('/tmp/pw-labo-'), launchOpts);
+  // Profil de navigateur jetable : supprimé à la fermeture. Sans cela, chaque test
+  // laissait un dossier de plusieurs Mo dans /tmp (3 300 dossiers accumulés) et le
+  // disque finissait plein — les suites échouaient alors sans rapport avec le code.
+  const profil = fs.mkdtempSync('/tmp/pw-labo-');
+  const ctx = await chromium.launchPersistentContext(profil, launchOpts);
+  const fermer = ctx.close.bind(ctx);
+  ctx.close = async (...a) => { try { return await fermer(...a); } finally { try { fs.rmSync(profil, { recursive: true, force: true }); } catch (e) {} } };
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
