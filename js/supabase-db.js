@@ -1453,7 +1453,7 @@ function collectResults(type) {
     // Électrophorèse Hb
     EPHB_FRACTIONS.forEach(p => {
       const v = document.getElementById(p.id)?.value || '';
-      if (v) data[p.name] = { valeur: v, unite: '%', interp: document.getElementById('i_'+p.id)?.textContent || '' };
+      if (v) data[p.name] = { valeur: v, unite: '%', interp: '' };   // profil seul interprété
     });
     data['Profil Hb'] = document.getElementById('ephb_profil')?.value || '';
     data['Commentaire Hb'] = document.getElementById('ephb_commentaire')?.value || '';

@@ -27,6 +27,13 @@ function crEsc(s) {
 }
 function crV(v) { return v == null ? '' : String(v).trim(); }
 function crAno(interp) { return interp === 'Élevé' || interp === 'Bas'; }
+// Interprétation d'un dosage (js/interpretation-bilan.js : recalcule celles
+// enregistrées vides) — la même pour les tableaux et pour la synthèse.
+function crInterp(p, v, profile) {
+  return typeof interpDosage === 'function' ? interpDosage(p, v, profile) : v.interp;
+}
+function crNombre(x) { return typeof ibPropre === 'function' ? ibPropre(x) : x; }
+function crSens(interp) { return interp === 'Élevé' ? '▲' : interp === 'Bas' ? '▼' : ''; }
 
 // Nom court de l'examen pour la ligne « RÉSULTAT : … »
 const CR_COURTS = {
@@ -48,13 +55,14 @@ function crTable(titre, rows, opts) {
     .concat(avecRef ? ['<th class="cr-th-c">Valeurs normales</th>'] : []).join('');
   const trs = rows.map(r => {
     if (r.interpretation) {
-      return '<tr><td class="cr-interp" colspan="' + (2 + (avecUnite ? 1 : 0) + (avecRef ? 1 : 0)) + '">'
+      return '<tr><td class="cr-interp' + (r.fort ? ' cr-profil' : '') + '" colspan="' + (2 + (avecUnite ? 1 : 0) + (avecRef ? 1 : 0)) + '">'
         + crEsc(r.interpretation) + '</td></tr>';
     }
     const val = crV(r.val) === '' ? '—' : r.val;
     const clsVal = 'cr-val' + (r.ano ? ' cr-ano' : '');
     return '<tr><td class="cr-nom">' + crEsc(r.nom) + '</td>'
-      + '<td class="' + clsVal + '">' + crEsc(val) + '</td>'
+      + '<td class="' + clsVal + '">' + crEsc(val)
+      +   (r.ano && r.sens ? '<span class="cr-sens"> ' + r.sens + '</span>' : '') + '</td>'
       + (avecUnite ? '<td class="cr-unite">' + crEsc(r.unite || '') + '</td>' : '')
       + (avecRef ? '<td class="cr-ref">' + crEsc(r.ref || '') + '</td>' : '') + '</tr>';
   }).join('');
@@ -66,8 +74,9 @@ function crBlocNFS(res, profile) {
   const rows = [];
   (typeof HEMA_PARAMS !== 'undefined' ? HEMA_PARAMS : []).forEach(p => {
     const v = res[p.name]; if (!v || crV(v.valeur) === '') return;
-    rows.push({ nom: String(p.name).replace(/\s*⚙\s*$/, ''), val: v.valeur,
-                unite: v.unite || p.unit, ref: refDisplayFor(p, profile), ano: crAno(v.interp) });
+    const interp = crInterp(p, v, profile);
+    rows.push({ nom: String(p.name).replace(/\s*⚙\s*$/, ''), val: crNombre(v.valeur),
+                unite: v.unite || p.unit, ref: refDisplayFor(p, profile), ano: crAno(interp), sens: crSens(interp) });
   });
   // ✅ La formule leucocytaire (PNN/PNE/PNB/Lympho/Mono) n'a de sens qu'avec un
   //   hémogramme réel : sans Globules blancs, un paramètre prérempli (ex. une
@@ -79,13 +88,13 @@ function crBlocNFS(res, profile) {
     // ✅ v13.143 — L'anomalie est recalculée depuis la valeur ABSOLUE et les
     // bornes absolues : les dossiers déjà enregistrés avec un « interp » erroné
     // (comparaison absolu ⇄ pourcentage) s'impriment donc correctement.
-    let ano = crAno(v.interp);
+    let ano = crAno(v.interp), sens = crSens(v.interp);
     const n = parseFloat(v.valeur);
     if (!isNaN(n) && p.lo != null && p.hi != null && /µL/.test(v.unite || '/µL')) {
-      ano = (n < p.lo || n > p.hi);
+      ano = (n < p.lo || n > p.hi); sens = n < p.lo ? '▼' : '▲';
     }
     rows.push({ nom: p.name, val: v.valeur, unite: v.unite || '/µL',
-                ref: refDisplayFor(p, profile), ano });
+                ref: refDisplayFor(p, profile), ano, sens });
   });
   return crTable('NFS — Numération Formule Sanguine', rows);
 }
@@ -106,13 +115,18 @@ function crBlocGE(res) {
   return crTable('Goutte épaisse / TDR Paludisme', rows, { unite: false });
 }
 
-function crBlocEPHB(res) {
+// ✅ v13.280 — On interprète SEULEMENT le profil : les fractions sont imprimées
+//   en pourcentage, sans « Normal / Anormal » en face de chacune.
+function crBlocEPHB(res, bilan) {
   const rows = [];
   ['Hb A', 'Hb A2', 'Hb F', 'Hb S', 'Hb C', 'Hb D', 'Hb E'].forEach(n => {
-    const v = res[n]; if (v && crV(v.valeur) !== '') rows.push({ nom: n, val: v.valeur, unite: '%', ref: v.interp || '' });
+    const v = res[n]; if (v && crV(v.valeur) !== '') rows.push({ nom: n, val: v.valeur, unite: '%' });
   });
   const profil = crV(res['Profil Hb']);
-  if (profil) rows.push({ interpretation: 'Profil : ' + profil });
+  if (profil) rows.push({ interpretation: 'Profil : ' + profil.replace(/^Profil\s+/, ''), fort: true });
+  // Dans un bilan, cette phrase est déjà dans la synthèse finale.
+  const lecture = !bilan && typeof interpretationProfilHb === 'function' ? interpretationProfilHb(profil) : null;
+  if (lecture) rows.push({ interpretation: 'Interprétation : ' + lecture.texte });
   const com = crV(res['Commentaire Hb']);
   // ✅ v13.173 — DOUBLE PROFIL : quand un « Profil Hb » est choisi, le commentaire
   //   libre ne doit PAS redire un profil. Certains dossiers gardent un
@@ -122,7 +136,7 @@ function crBlocEPHB(res) {
   //   commentaire que s'il apporte autre chose qu'une redite de profil.
   const comReditProfil = /profil\s+[A-Z]{1,2}\d?\b|électrophor[èe]se\s+(normale|anormale)|thalass[eé]/i.test(com);
   if (com && !(profil && comReditProfil)) rows.push({ interpretation: com });
-  return crTable('Électrophorèse de l\'hémoglobine', rows);
+  return crTable('Électrophorèse de l\'hémoglobine', rows, { ref: false });
 }
 
 function crBlocCRP(res) {
@@ -311,8 +325,9 @@ function crBlocsBiochimie(res, profile, autorises) {
     grp.forEach(p => {
       if (autorises && !autorises.has(p.name)) return;
       const v = res[p.name]; if (!v || crV(v.valeur) === '') return;
-      rows.push({ nom: p.name, val: v.valeur, unite: v.unite || p.unit,
-                  ref: refDisplayFor(p, profile), ano: crAno(v.interp) });
+      const interp = crInterp(p, v, profile);
+      rows.push({ nom: String(p.name).replace(/\s*⚙\s*$/, ''), val: crNombre(v.valeur), unite: v.unite || p.unit,
+                  ref: refDisplayFor(p, profile), ano: crAno(interp), sens: crSens(interp) });
     });
     html += crTable(titre, rows);
   });
@@ -472,6 +487,32 @@ const CR_STYLE = `
   .cr-unite { text-align:center; font-size:8.5pt; color:#444; }
   .cr-ref { text-align:center; font-size:8.5pt; color:#444; }
   .cr-interp { font-style:italic; font-size:8.5pt; text-align:center; background:#eee; }
+  .cr-interp.cr-profil { font-style:normal; font-weight:800; font-size:11pt; }
+  .cr-sens { display:none; }
+  /* ✅ v13.280 — BILAN (plusieurs domaines de biochimie) : synthèse à la fin,
+     colonnes alignées d'un tableau à l'autre, lignes resserrées, sens de
+     l'anomalie (▲ ▼) à côté de la valeur. */
+  .cr-bilan .cr-t { table-layout:fixed; margin-bottom:5px; }
+  .cr-bilan .cr-t th, .cr-bilan .cr-t td { padding:2px 8px; }
+  .cr-bilan { padding-right:1px; }
+  .cr-bilan .cr-th-nom { width:38%; }
+  .cr-bilan .cr-th-c { width:19%; }
+  .cr-bilan .cr-th-c.cr-u { width:18%; }
+  .cr-bilan .cr-th-c:last-child { width:auto; }
+  .cr-bilan .cr-sens { display:inline; font-size:8pt; }
+  .cr-bilan .cr-t thead { page-break-after:avoid; }
+  .cr-bilan .cr-t { page-break-inside:avoid; }
+  .cr-bilan .cr-synthese { border:1.6px solid #111; }
+  .cr-synthese .cr-th-nom { width:19% !important; }
+  .cr-synthese .cr-th-c { width:12% !important; }
+  .cr-synthese .cr-th-c:last-child { width:auto !important; text-align:left; }
+  .cr-synthese .cr-nom { font-weight:700; }
+  .cr-avis { text-align:center; font-size:8.5pt; }
+  .cr-avis-1 { font-weight:700; background:#ececec; }
+  .cr-avis-2 { font-weight:800; background:#d2d2d2; }
+  .cr-comm { font-size:8.5pt; line-height:1.25; }
+  .cr-bilan .cr-synthese td.cr-concl { font-size:9.2pt; line-height:1.35; padding:5px 8px; border-top:1.4px solid #111; }
+  .cr-prudence { font-style:italic; font-size:7.6pt; color:#444; margin-top:2px; }
   /* Saut de feuille imposé (ex. sérologie renvoyée en page 2). */
   .cr-break { page-break-before:always; }
 </style>`;
@@ -596,6 +637,12 @@ async function crBuildHTML(record) {
   // Le saut de page est inséré seulement quand les deux feuilles ont du contenu.
   // ── Blocs de contenu : CHAQUE tableau devient un bloc indivisible, pour que la
   //    pagination place les blocs entiers page par page (jamais coupés). ──
+  // ✅ v13.280 — Un bilan (≥ 2 domaines de biochimie) a sa propre présentation,
+  //   avec une interprétation à la fin (js/interpretation-bilan.js).
+  const ctxBilan = { hema, bio, sero, bact: sub('Bactériologie'), para: sub('Parasitologie'),
+    profile, autorises, seroOrd, bpn: _estBPN, demande: estCoche };
+  const estBilan = typeof crEstBilan === 'function' && crEstBilan(ctxBilan);
+
   const blocsHema = [];
   const pushT = (arr, html) => { (String(html || '').match(/<table[\s\S]*?<\/table>/g) || []).forEach(t => arr.push(t)); };
   // ✅ Le bloc NFS ne s'imprime que si une NFS / VS a été demandée (ou un BPN).
@@ -609,7 +656,7 @@ async function crBuildHTML(record) {
   //   apparaît « Non effectué » dans le bloc des examens non réalisés (bas de page).
   if ((estCoche(/Électro|Electro|Hémoglobine/i) || _estBPN)
       && crExamFait("Électrophorèse de l'hémoglobine", R))
-    pushT(blocsHema, crBlocEPHB(hema));
+    pushT(blocsHema, crBlocEPHB(hema, estBilan));
   // ✅ La GE ne s'imprime que si elle a été DEMANDÉE (GE ou TDR). Sans ce garde,
   //   un « GE - Résultat : Négatif » contaminé s'imprimait sur des bilans
   //   prénatals qui n'incluaient pas la goutte épaisse.
@@ -619,6 +666,8 @@ async function crBuildHTML(record) {
   if (estCoche(/Groupe|ABO|Rh[ée]sus|\bRAI\b/i)) pushT(blocsHema, crBlocGroupe(Object.keys(gs).length ? gs : sero));
 
   const blocsBio = [];
+  // Bilan : la biochimie d'abord, les sérologies ensuite.
+  if (estBilan) pushT(blocsBio, crBlocsBiochimie(bio, profile, autorises));
   // ✅ v13.162 — Le bilan prénatal n'inclut PAS de CRP : on ne l'affiche pas en BPN.
   // ✅ La CRP ne s'imprime que si elle a été DEMANDÉE : une valeur CRP contaminée
   //   ajoutait sinon un tableau (et parfois une 2ᵉ feuille) à un rendu qui ne
@@ -631,7 +680,7 @@ async function crBuildHTML(record) {
   if (estCoche(/Widal|SWF/i)) pushT(blocsBio, crBlocWidal(sero));
   pushT(blocsBio, crBlocVHB(sero, seroOrd));
   pushT(blocsBio, crBlocSerologies(sero, seroOrd));
-  pushT(blocsBio, crBlocsBiochimie(bio, profile, autorises));
+  if (!estBilan) pushT(blocsBio, crBlocsBiochimie(bio, profile, autorises));
   pushT(blocsBio, crBlocsBacterio(sub('Bactériologie')));
   pushT(blocsBio, crBlocParasito(sub('Parasitologie')));
   // Examens demandés dont aucun résultat n'a été saisi (sauf BPN).
@@ -647,7 +696,7 @@ async function crBuildHTML(record) {
   //   plusieurs sérologies, et le saut laissait la 1ʳᵉ feuille à moitié vide en
   //   repoussant le reste sur une 3ᵉ feuille. Sans le saut, le contenu s'écoule
   //   et remplit la 2ᵉ feuille → le compte rendu BPN tient sur 2 pages.
-  const _forceSeroBreak = _seroLabels.length > 1 && blocsHema.length && blocsBio.length && !_estBPN;
+  const _forceSeroBreak = _seroLabels.length > 1 && blocsHema.length && blocsBio.length && !_estBPN && !estBilan;
 
   const refDoc = (typeof getOrCreateRef === 'function') ? getOrCreateRef(record) : '';
   const qrTxt = qrTexteDossier(record);   // ✅ v13.259 — même QR que les enveloppes
@@ -698,6 +747,11 @@ async function crBuildHTML(record) {
     // saut pour éviter une feuille vide si le navigateur double le break.
     corps += b;
   });
+  // Bilan : l'interprétation vient EN DERNIER, après tous les résultats.
+  if (estBilan) {
+    try { corps += crBlocInterpretation(ctxBilan, nonFaits); }
+    catch (e) { console.error('interprétation du bilan :', e); }   // les résultats s'impriment quand même
+  }
   if (!blocsHema.length && !blocsBio.length) {
     corps += '<p style="text-align:center;font-style:italic;color:#555">Aucun résultat saisi pour ce dossier.</p>';
   }
@@ -717,7 +771,7 @@ async function crBuildHTML(record) {
     + '<table class="cr-doc">'
     +   '<thead><tr><td>' + HEAD + '</td></tr></thead>'
     +   '<tfoot><tr><td>' + PIED + '</td></tr></tfoot>'
-    +   '<tbody><tr><td><div class="cr-body">' + corps + '</div></td></tr></tbody>'
+    +   '<tbody><tr><td><div class="cr-body' + (estBilan ? ' cr-bilan' : '') + '">' + corps + '</div></td></tr></tbody>'
     + '</table>';
 }
 

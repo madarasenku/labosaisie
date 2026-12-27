@@ -392,11 +392,11 @@ async function buildPDF(r, analyses) {
     const ephbRows = [];
     ['Hb A','Hb A2','Hb F','Hb S','Hb C','Hb D','Hb E'].forEach(name => {
       const v = res[name];
-      if (v && typeof v === 'object' && v.valeur) ephbRows.push([name, v.valeur, '%', v.interp||'']);
+      if (v && typeof v === 'object' && v.valeur) ephbRows.push([name, v.valeur, '%']); // profil seul interprété
     });
     if (ephbRows.length || res['Profil Hb']) {
       sectionTitle('🔬 Électrophorèse de l\'Hémoglobine');
-      if (ephbRows.length) addTable(['Fraction','%','Unité','Commentaire'], ephbRows);
+      if (ephbRows.length) addTable(['Fraction','Résultat','Unité'], ephbRows);
       if (res['Profil Hb']) {
         doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(50,50,50);
         doc.text('Profil : ' + res['Profil Hb'], MARGIN, y); y += 4;

@@ -597,8 +597,8 @@ function buildProfessionalSheet(wb, r, sheetName, opts) {
     const ephbNames=['Hb A','Hb A2','Hb F','Hb S','Hb C','Hb D','Hb E'].filter(n=>res[n]&&res[n].valeur);
     if (!opts.bpn && (ephbNames.length||res['Profil Hb'])) {
       secHdr("Electrophorese de l'Hemoglobine");
-      tblHdr('Fraction', '%', '', 'Valeur normale');
-      ephbNames.forEach(n=>{const v=res[n]; pRow(n,v.valeur,'%','',v.interp||'');});
+      tblHdr('Fraction', 'Résultat', 'Unité', '');
+      ephbNames.forEach(n=>{const v=res[n]; pRow(n,v.valeur,'%','','');}); // profil seul interprété
       if (res['Profil Hb'])       fRow('Profil',res['Profil Hb']);
       if (res['Commentaire Hb'])  nRow(res['Commentaire Hb']);
       row++;
