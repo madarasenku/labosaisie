@@ -13,8 +13,8 @@
 //   · Valeurs anormales : gras + fond gris
 //   · Ligne d'interprétation en italique pleine largeur si nécessaire
 //   · Examen demandé mais non saisi : affiché avec « — » et mention
-//   · Pied de page répété : CPMI · Édité le · signature · QR (aucun montant :
-//     document médical ; le prix figure seulement sur le reçu de caisse)
+//   · Pied de page répété : CPMI · Édité le · Prix · signature · QR (références
+//     et prix, sans lien — v13.281)
 //
 //  Tout le texte est échappé (aucune injection possible depuis les
 //  champs libres : observations, germe, commentaires…).
@@ -415,7 +415,10 @@ function crBlocNonRealises(labels) {
 //   se chevaucher. Un bilan long déborde simplement sur la feuille suivante.
 const CR_STYLE = `
 <style>
-  @page { size: A4; margin: 12mm 10mm; }
+  /* ✅ v13.281 — Marge de page NULLE : le navigateur n'a plus la place d'imprimer
+     l'adresse du site. Les marges sont dans l'entête, le corps et
+     le pied, donc répétées sur chaque feuille. */
+  @page { size: A4; margin: 0; }
   #print-render::after, #print-render::before,
   body::after, body::before { content: none !important; display: none !important; }
   #print-render { font-family: 'Segoe UI', Arial, sans-serif; color:#000; background:#fff; }
@@ -425,7 +428,9 @@ const CR_STYLE = `
   .cr-doc > thead { display:table-header-group; }
   .cr-doc > tfoot { display:table-footer-group; }
   .cr-doc > thead > tr > td, .cr-doc > tbody > tr > td, .cr-doc > tfoot > tr > td {
-    border:0; padding:0; }
+    border:0; padding:0 10mm; }
+  .cr-doc > thead > tr > td { padding-top:10mm; }
+  .cr-doc > tfoot > tr > td { padding-bottom:8mm; }
   .cr-doc + .cr-doc { page-break-before:always; }
 
   /* Entête (thead) : répétée en haut de chaque feuille. */
@@ -435,7 +440,7 @@ const CR_STYLE = `
   .cr-head-pat { font-size:8.5pt; color:#222; padding-bottom:3px; border-bottom:1.3pt solid #111; }
 
   /* Pied FIXE : collé au bas de CHAQUE feuille imprimée (répété par le navigateur). */
-  .cr-foot-fixed { position:fixed; left:0; right:0; bottom:0; padding:0 10mm; background:#fff; }
+  .cr-foot-fixed { position:fixed; left:0; right:0; bottom:0; padding:0 10mm 8mm; background:#fff; }
   /* Le pied du <tfoot> RÉSERVE sa hauteur sur chaque feuille (contenu jamais
      sous le pied) mais reste invisible en fiche simple : c'est le pied fixe qui
      s'affiche, toujours en bas. */
@@ -454,7 +459,7 @@ const CR_STYLE = `
   .cr-foot { padding-top:4px; font-size:7.5pt; border-top:1.4px solid #333; }
   .cr-foot-grid { display:flex; align-items:flex-start; gap:14px; }
   .cr-foot-l { flex:1; } .cr-foot-c { flex:1.2; text-align:center; } .cr-foot-r { text-align:right; }
-  .cr-foot b { font-size:8pt; }
+  .cr-foot b { font-size:8pt; } .cr-foot b.cr-prix { font-size:10pt; }
   .cr-sigbox { border:1px solid #666; height:12mm; margin-top:2px; }
   .cr-foot-pat { margin-top:3px; font-size:7.5pt; color:#444; }
 
@@ -492,7 +497,7 @@ const CR_STYLE = `
   /* ✅ v13.280 — BILAN (plusieurs domaines de biochimie) : synthèse à la fin,
      colonnes alignées d'un tableau à l'autre, lignes resserrées, sens de
      l'anomalie (▲ ▼) à côté de la valeur. */
-  .cr-bilan .cr-t { table-layout:fixed; margin-bottom:5px; }
+  .cr-bilan .cr-t { line-height:1.2; table-layout:fixed; margin-bottom:5px; }
   .cr-bilan .cr-t th, .cr-bilan .cr-t td { padding:2px 8px; }
   .cr-bilan { padding-right:1px; }
   .cr-bilan .cr-th-nom { width:38%; }
@@ -699,9 +704,10 @@ async function crBuildHTML(record) {
   const _forceSeroBreak = _seroLabels.length > 1 && blocsHema.length && blocsBio.length && !_estBPN && !estBilan;
 
   const refDoc = (typeof getOrCreateRef === 'function') ? getOrCreateRef(record) : '';
-  const qrTxt = qrTexteDossier(record);   // ✅ v13.259 — même QR que les enveloppes
+  const qrTxt = qrTexteDossier(record);   // même QR que les enveloppes : références et prix
+  const prix = prixDossier(record);
   let qr = '';
-  try { const u = await generateQRDataURL(qrTxt, 90); if (u) qr = '<img src="' + u + '" width="62" height="62" alt="">'; } catch (e) {}
+  try { const u = await generateQRDataURL(qrTxt, 200); if (u) qr = '<img src="' + u + '" width="62" height="62" alt="">'; } catch (e) {}
 
   const tech = (typeof nomTechnicien === 'function' ? nomTechnicien() : ((typeof _currentUser !== 'undefined' && _currentUser && _currentUser.username) || '')) || '—';
   const now = new Date();
@@ -717,7 +723,8 @@ async function crBuildHTML(record) {
 
   // ── Pied FIXE (position:fixed) : répété en bas de chaque feuille ──
   const PIED = '<div class="cr-foot"><div class="cr-foot-grid">'
-    + '<div class="cr-foot-l"><b>CPMI de Grand-Bassam</b><br>Édité le ' + crEsc(now.toLocaleDateString('fr-FR')) + '</div>'
+    + '<div class="cr-foot-l"><b>CPMI de Grand-Bassam</b><br>Édité le ' + crEsc(now.toLocaleDateString('fr-FR'))
+    +   (prix ? '<br><b class="cr-prix">Prix : ' + crEsc(prix) + '</b>' : '') + '</div>'
     + '<div class="cr-foot-c">Signature du technicien :<div class="cr-sigbox"></div>'
     +   '<div style="font-size:8pt;color:#444">TBM ' + crEsc(tech.toUpperCase()) + ' · Technicien Biologiste Médical</div></div>'
     + '<div class="cr-foot-r">' + qr + '</div>'

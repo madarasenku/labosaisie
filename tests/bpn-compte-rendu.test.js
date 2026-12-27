@@ -115,11 +115,9 @@ const doss = {
     r.check('Hématologie + Groupe AVANT Biochimie', Math.max(iNFS, iGroupe) < iBio, true);
     r.check('Hépatite B présent', /Bilan Hépatite B/.test(txt), true);
 
-    // Le compte rendu est un document médical : aucun prix n'y figure
-    // (ni le forfait BPN, ni le montant saisi en caisse).
-    r.section('Aucun montant sur le compte rendu');
-    r.check('pas de « Montant »', /Montant/.test(txt), false);
-    r.check('aucun prix en FCFA', /FCFA/.test(txt), false);
+    // v13.281 — le prix figure sur la feuille : le forfait, comme en Excel et PDF
+    r.section('Prix sur le compte rendu');
+    r.check('prix du forfait', /Prix : 20 000 FCFA/.test(txt), true);
 
     // ✅ v13.157 — BPN : un examen demandé mais non saisi n'est PAS listé (ni
     //   « à compléter » ni « non réalisé ») — il peut revenir après coup (ECBU…).

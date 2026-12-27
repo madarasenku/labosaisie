@@ -581,5 +581,6 @@ function imprimerCloture() {
     document.body.appendChild(printDiv);
   }
   printDiv.innerHTML = html;
+  cadrerImpression(printDiv);   // sans l'adresse du site dans les marges
   window.print();
 }
