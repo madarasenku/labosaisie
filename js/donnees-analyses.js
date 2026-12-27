@@ -518,8 +518,10 @@ function getRef(paramId, profile) {
   return refPersoPour(paramId, profile) || _getRefBase(paramId, profile);
 }
 
+// ✅ v13.280 — « 1. 37 » (espace) et « 1,37 » (virgule) étaient lus « 1 » : une
+//   glycémie élevée était dite normale.
 function interprete(val, lo, hi) {
-  const v = parseFloat(val);
+  const v = parseFloat(String(val == null ? '' : val).replace(/\s/g, '').replace(',', '.'));
   if (isNaN(v)) return '';
   if (v < lo) return 'Bas';
   if (v > hi) return 'Élevé';
@@ -560,7 +562,7 @@ function updateAllRefs() {
   [...BIO_GLUCIDES,...BIO_REIN,...BIO_FOIE,...BIO_LIPIDES,...BIO_IONO,...BIO_FER,...BIO_CARD,...BIO_HORM,...BIO_COAG,...BIO_AUTRE].forEach(p => applyRef(p, false));
   // BPN NFS + FL (cases colorées)
   [...BPN_NFS, ...BPN_FL].forEach(p => applyRef(p, true));
-  // EPHB (spans ref_ uniquement, pas d'interp dynamique — checkEphbTotal() s'en charge)
+  // EPHB (spans ref_ uniquement : seul le profil est interprété)
   EPHB_FRACTIONS.forEach(p => {
     const ref    = getRef(p.id, profile);
     const refEl  = document.getElementById('ref_' + p.id);
@@ -914,6 +916,14 @@ function makeParamRowColored(p, tbody) {
   tbody.appendChild(tr);
 }
 
+// ✅ v13.280 — « 1. 37 » ou « 1,37 » → « 1.37 » dès la frappe : l'espace ou la
+//   virgule faisait lire « 1 » (interprétation, urée, DFG et LDL faussés).
+function nettoyerNombreSaisi(el) {
+  if (!el || el.readOnly) return;
+  const v = el.value;
+  if (/[\s,]/.test(v) && /^[<>≤≥\d\s.,]+$/.test(v)) el.value = v.replace(/\s/g, '').replace(',', '.');
+}
+
 // skipMontant : évite de recalculer le montant (indépendant des valeurs) quand
 // cet appel est un effet secondaire d'un autre (ex. urée déduite de la créat).
 function onParamInput(id, skipMontant) {
@@ -923,6 +933,7 @@ function onParamInput(id, skipMontant) {
   const valEl = document.getElementById('v_' + id);
   const interpEl = document.getElementById('i_' + id);
   if (!valEl || !interpEl) return;
+  nettoyerNombreSaisi(valEl);
   const interp = interprete(valEl.value, ref.lo, ref.hi);
   interpEl.textContent = interp || '—';
   interpEl.className = 'interp ' + (interp === 'Élevé' ? 'hi' : interp === 'Bas' ? 'lo' : interp === 'Normal' ? 'ok' : '');
@@ -986,6 +997,7 @@ function onParamInputColored(id, skipMontant) {
   const ref = getRef(id, profile);
   const valEl = document.getElementById('v_' + id);
   if (!valEl) return;
+  nettoyerNombreSaisi(valEl);
   if (!ref || valEl.value === '') {
     valEl.classList.remove('val-hi', 'val-lo');
     if (!skipMontant) updateMontantCurrent();
@@ -1484,15 +1496,14 @@ function buildHema() {
         <td style="font-size:13px">${p.name}</td>
         <td><input type="text" inputmode="decimal" id="${p.id}" step="0.1" min="0" max="100" style="width:80px"
             oninput="checkEphbTotal()"></td>
-        <td><span class="ref-range" id="ref_${p.id}">${refDisp}</span></td>
-        <td><span class="interp" id="i_${p.id}">—</span></td>`;
+        <td><span class="ref-range" id="ref_${p.id}">${refDisp}</span></td>`;
       b3.appendChild(tr);
     });
     // Ligne total
     const trTotal = document.createElement('tr');
     trTotal.innerHTML = `<td style="font-weight:700">Total</td>
       <td><span id="ephb_total" style="font-weight:700;color:var(--accent)">0</span> %</td>
-      <td colspan="2" style="font-size:11.5px;color:var(--text-muted)">Doit être égal à 100%</td>`;
+      <td style="font-size:11.5px;color:var(--text-muted)">Doit être égal à 100%</td>`;
     b3.appendChild(trTotal);
   }
 
@@ -1560,19 +1571,13 @@ function calcFLAbsolues() {
   });
 }
 
+// ✅ v13.280 — Total des fractions seulement : on interprète le PROFIL, pas
+//   chaque hémoglobine séparément (plus de « Normal / Anormal » par ligne).
 function checkEphbTotal() {
   let total = 0;
   EPHB_FRACTIONS.forEach(p => {
     const v = parseFloat(document.getElementById(p.id)?.value || '0');
     if (!isNaN(v)) total += v;
-    // Interprétation simple
-    const interpEl = document.getElementById('i_' + p.id);
-    if (interpEl) {
-      const val = parseFloat(document.getElementById(p.id)?.value || '');
-      if (isNaN(val) || document.getElementById(p.id)?.value === '') { interpEl.textContent = '—'; interpEl.className='interp'; return; }
-      if (val < p.lo || val > p.hi) { interpEl.textContent = 'Anormal'; interpEl.className='interp hi'; }
-      else { interpEl.textContent = 'Normal'; interpEl.className='interp ok'; }
-    }
   });
   const totalEl = document.getElementById('ephb_total');
   if (totalEl) {

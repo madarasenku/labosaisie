@@ -687,12 +687,12 @@ function buildPrintSections(type, res, pat) {
     // Électrophorèse Hb
     const ephbRows = [];
     ['Hb A','Hb A2','Hb F','Hb S','Hb C','Hb D','Hb E'].forEach(n => {
-      const v = res[n]; if (v&&v.valeur) ephbRows.push([n, v.valeur+'%', '', v.interp||'']);
+      const v = res[n]; if (v&&v.valeur) ephbRows.push([n, v.valeur+'%']); // profil seul interprété
     });
     const profil = res['Profil Hb'];
     const commentHb = res['Commentaire Hb'];
     if (ephbRows.length || profil) {
-      let c = table(['Fraction','%','','Commentaire'], ephbRows);
+      let c = table(['Fraction','Résultat'], ephbRows);
       if (profil) c += `<p class="print-note"><b>Profil :</b> ${profil}</p>`;
       if (commentHb) c += `<p class="print-note print-italic">${commentHb}</p>`;
       html += section('🔬 Électrophorèse de l\'Hémoglobine', c);

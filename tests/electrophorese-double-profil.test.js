@@ -41,7 +41,7 @@ function dossier(commentaireHb) {
       const html = await crBuildHTML(d);
       return html;
     }, dossier('Électrophorèse normale (profil AA).'));
-    r.check('le profil réel (AS) est affiché', /Profil AS \(Drépanocytose trait\)/.test(contradictoire), true);
+    r.check('le profil réel (AS) est affiché', /Profil : AS \(Drépanocytose trait\)/.test(contradictoire), true);
     r.check('le profil contradictoire (AA) n’apparaît plus', /profil AA/i.test(contradictoire), false);
     r.check('un seul « Profil : » dans le bloc', (contradictoire.match(/Profil\s*:/g) || []).length, 1);
 

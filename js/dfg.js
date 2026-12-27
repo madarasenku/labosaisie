@@ -19,7 +19,7 @@ const CREAT_VERS_MGL = {
 };
 
 function creatEnMgL(valeur, unite) {
-  const v = parseFloat(String(valeur).replace(',', '.').trim());
+  const v = parseFloat(String(valeur).replace(/\s/g, '').replace(',', '.'));
   if (!isFinite(v) || v <= 0) return null;
   const u = String(unite || 'mg/L').trim().toLowerCase().replace('μ', 'µ');
   const f = CREAT_VERS_MGL[u];
