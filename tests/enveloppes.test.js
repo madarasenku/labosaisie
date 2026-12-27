@@ -24,10 +24,10 @@ const CIBLE = process.env.CIBLE || '/index.html';
   r.section('Contenu du code QR (identique au compte rendu)');
   const qr = await page.evaluate(() => {
     const a = getDB().find(x => x.id === 203), b = getDB().find(x => x.id === 204);
-    return [qrTexteDossier(a) === APP_PUBLIC_URL + '?share=jeton-partage-203',
-            /^CPMI Grand-Bassam \| Ref: .+ \| Dossier: D204 \| Patient: DIALLO FATOU$/.test(qrTexteDossier(b))].join(' ');
+    return [!/share|http/.test(qrTexteDossier(a)) && /\nDossier: D203\n/.test(qrTexteDossier(a)) && /\nPrix: 3 000 FCFA$/.test(qrTexteDossier(a)),
+            /^CPMI Grand-Bassam\nDossier: D204\nPatient: DIALLO FATOU\n(Date: [\d/]+\n)?Prix: 9 000 FCFA$/.test(qrTexteDossier(b))].join(' ');
   });
-  r.check('lien de vérification si partagé, sinon références', qr, 'true true');
+  r.check('références et prix, sans lien (v13.281)', qr, 'true true');
 
   r.section('Fenêtre de réglage puis impression (par défaut : debout)');
   // Lance l'impression depuis la fenêtre : `bouton` = 'env-essai' | 'env-tout'.

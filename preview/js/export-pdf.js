@@ -665,18 +665,14 @@ async function buildPDF(r, analyses) {
 
   // Zone QR (UNE seule, à droite, dans sa propre colonne)
   try {
-    const _shareToken = r?.patient?.share_token;
-    const _qrContent = _shareToken
-      ? (APP_PUBLIC_URL + '?share=' + _shareToken)
-      : ('CPMI GRAND-BASSAM | REF: ' + _refDoc + ' | DOSSIER: ' + (p?.dossier||'—') + ' | PATIENT: ' + (p?.nom||'').toUpperCase()
-         + ' | ANALYSE: ' + getDisplayType(r) + ' | DATE: ' + (p?.date ? new Date(p.date).toLocaleDateString('fr-FR') : '—'));
+    const _qrContent = qrTexteDossier(r);   // ✅ v13.281 — références et prix, sans lien
     const _qrUrl = await generateQRDataURL(_qrContent, 96);
     const qrSize = Math.min(qrColW, 20);
     const qrX = qrColX + (qrColW - qrSize) / 2;
     if (_qrUrl) {
       doc.addImage(_qrUrl, 'PNG', qrX, y + 2, qrSize, qrSize);
       doc.setFont('helvetica','normal'); doc.setFontSize(5.5); doc.setTextColor(100,116,139);
-      doc.text(_shareToken ? 'Vérifier en ligne' : 'Info dossier', qrColX + qrColW/2, y + 2 + qrSize + 2.2, { align: 'center' });
+      doc.text('Info dossier', qrColX + qrColW/2, y + 2 + qrSize + 2.2, { align: 'center' });
       doc.setFont('helvetica','bold'); doc.setFontSize(5.5); doc.setTextColor(30,58,138);
       doc.text('Réf. ' + _refDoc, qrColX + qrColW/2, y + 2 + qrSize + 5, { align: 'center' });
     }

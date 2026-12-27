@@ -212,15 +212,45 @@ function generateSignatureSVG(name, width=160, height=45) {
 //   poste et une ambiguïté de plus à la lecture.
 //   Rendu en PNG via canvas : l'Excel et le PDF exigent du PNG.
 
-// ✅ v13.259 — Contenu du code QR d'un dossier, COMMUN au compte rendu et aux
-//   enveloppes : lien de vérification du résultat s'il existe, sinon les
-//   références du dossier (lisibles hors ligne).
+// ✅ v13.281 — Prix imprimé d'un dossier : ce qui est facturé (réduction
+//   comprise) ; bilan prénatal : le forfait, comme dans l'Excel et le PDF.
+//   Chaîne vide si aucun prix n'est enregistré.
+function prixDossier(record) {
+  const m = Number(record && record.montant) || 0;
+  const n = (typeof estBPN === 'function' && estBPN(record)) ? Math.max(20000, m) : m;
+  return n > 0 ? String(n).replace(/\B(?=(\d{3})+$)/g, ' ') + ' FCFA' : '';
+}
+
+// ✅ v13.281 — Contenu du code QR d'un dossier, COMMUN au compte rendu, au PDF et
+//   aux enveloppes : les références du dossier et son prix, lisibles hors ligne.
+//   Plus de lien Internet (demande du laboratoire) ; la page de vérification
+//   (?share=…) reste en service pour les feuilles déjà remises.
 function qrTexteDossier(record) {
   const p = (record && record.patient) || {};
-  if (p.share_token && typeof APP_PUBLIC_URL !== 'undefined') return APP_PUBLIC_URL + '?share=' + p.share_token;
-  const refDoc = (typeof getOrCreateRef === 'function') ? getOrCreateRef(record) : '';
-  return 'CPMI Grand-Bassam | Ref: ' + (refDoc || '—') + ' | Dossier: ' + (p.dossier || '—')
-    + ' | Patient: ' + String(p.nom || '').toUpperCase();
+  const prix = prixDossier(record);
+  return 'CPMI Grand-Bassam\nDossier: ' + (p.dossier || '-')
+    + '\nPatient: ' + String(p.nom || '').toUpperCase()
+    + (p.date ? '\nDate: ' + new Date(p.date).toLocaleDateString('fr-FR') : '')
+    + (prix ? '\nPrix: ' + prix : '');
+}
+
+// ✅ v13.281 — Le navigateur imprime l'adresse du site (et la date) dans les
+//   marges de chaque feuille. Sans marge de page, il n'a plus la place de le
+//   faire : la marge est rendue par un cadre dont le haut et le bas se répètent.
+//   Le compte rendu a son propre cadre (js/compte-rendu.js).
+function cadrerImpression(printDiv) {
+  const cadre = document.createElement('table');
+  cadre.className = 'imp-cadre';
+  cadre.innerHTML = '<thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td></td></tr></tbody>';
+  const corps = cadre.tBodies[0].rows[0].cells[0];
+  while (printDiv.firstChild) corps.appendChild(printDiv.firstChild);
+  const style = document.createElement('style');
+  style.textContent = '@page{margin:0}'
+    + '.imp-cadre{width:100%;border-collapse:collapse}'
+    + '.imp-cadre>thead{display:table-header-group}.imp-cadre>tfoot{display:table-footer-group}'
+    + '.imp-cadre>thead>tr>td,.imp-cadre>tfoot>tr>td{height:10mm;padding:0;border:0}'
+    + '.imp-cadre>tbody>tr>td{padding:0 10mm;border:0}';
+  printDiv.appendChild(cadre); printDiv.appendChild(style);   // après : @page{margin:0} l'emporte
 }
 
 function generateQRDataURL(text, size = 120) {
@@ -410,14 +440,10 @@ async function buildRecordPrintHTMLLegacy(r) {
     </div>`;
 
   // ── ✅ v13.35 — Double QR + UUID + technicien ───────────────
-  const shareToken = p?.share_token;
   const refDoc     = getOrCreateRef(r);
   const techName   = (typeof nomTechnicien === 'function' ? nomTechnicien() : (_currentUser?.username || '')) || '—';
 
-  // QR 1 : vérification en ligne (share_token) ou infos dossier
-  const qrContent1 = shareToken
-    ? `${APP_PUBLIC_URL}?share=${shareToken}`
-    : `CPMI Grand-Bassam | Ref: ${refDoc} | Dossier: ${p?.dossier||'—'} | Patient: ${(p?.nom||'').toUpperCase()} | Date: ${p?.date ? new Date(p.date).toLocaleDateString('fr-FR') : '—'}`;
+  const qrContent1 = qrTexteDossier(r);   // références et prix, sans lien
   // QR 2 : infos patient compactes (toujours disponible offline)
   const qrContent2 = `CPMI GRAND-BASSAM\nREF: ${refDoc}\nDOSSIER: ${p?.dossier||'—'}\nPATIENT: ${(p?.nom||'').toUpperCase()}\nANALYSE: ${getDisplayType(r)}\nDATE: ${p?.date ? new Date(p.date).toLocaleDateString('fr-FR') : '—'}\nTECH: ${techName}`;
 
@@ -430,7 +456,7 @@ async function buildRecordPrintHTMLLegacy(r) {
   // QR compacts (70px) intégrés dans l'en-tête — v13.95
   const qrSmall = qrUrl1
     ? `<img src="${qrUrl1}" width="70" height="70" style="display:block;border:1.5px solid #111;border-radius:5px">
-       <div style="font-size:8px;color:#111;font-weight:600;text-align:center">${shareToken ? 'Vérifier en ligne' : 'Dossier'}</div>`
+       <div style="font-size:8px;color:#111;font-weight:600;text-align:center">Dossier</div>`
     : (qrUrl2
       ? `<img src="${qrUrl2}" width="70" height="70" style="display:block;border:1px solid #9ca3af;border-radius:5px">`
       : '');

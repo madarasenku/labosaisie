@@ -263,5 +263,6 @@ async function imprimerTdr() {
   let printDiv = document.getElementById('print-render');
   if (!printDiv) { printDiv = document.createElement('div'); printDiv.id = 'print-render'; document.body.appendChild(printDiv); }
   printDiv.innerHTML = html;
+  cadrerImpression(printDiv);   // sans l'adresse du site dans les marges
   window.print();
 }

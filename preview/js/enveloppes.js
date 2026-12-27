@@ -4,8 +4,7 @@
    ✅ v13.259 — Enveloppes DL (11 × 22 cm) des dossiers cochés dans
    l'Historique : en-tête du CPMI (« Résultats d'analyses — confidentiel »),
    nom du patient, n° de dossier et le MÊME code QR que le compte rendu
-   (lien de vérification du résultat, ou à défaut les références du
-   dossier). Une enveloppe par page, imprimée directement sur l'enveloppe.
+   (références du dossier et prix, sans lien — v13.281). Une enveloppe par page, imprimée directement sur l'enveloppe.
 
    ✅ v13.260 — Sens d'impression. Les imprimantes définissent l'enveloppe DL
    DEBOUT (110 × 220 mm, entrée par le petit côté) : une page déclarée
