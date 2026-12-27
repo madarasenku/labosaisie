@@ -227,7 +227,7 @@ const ficheElectro = (id, nom) => ({
     const imprime = await page.evaluate(async () => {
       const p = window.print; window.print = () => {};
       try { await imprimerElectro(); } finally { window.print = p; }
-      return [...document.querySelectorAll('#print-render tbody .el-nom')].map(td => td.textContent).join(' | ');
+      return [...document.querySelectorAll('#print-render .el-t tbody .el-nom')].map(td => td.textContent).join(' | ');
     });
     r.check('impression : « (envoyé) » selon la base', imprime, 'ELEC A ENVOYER (envoyé) | ELEC ANCIEN LOCAL (envoyé)');
     erreurs = erreurs.concat(errors); await ctx.close();

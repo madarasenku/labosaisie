@@ -99,7 +99,7 @@ const FICHES = [
   const imprime = j => page.evaluate(async x => {
     window.print = () => {};
     await imprimerRegistre(x);
-    return [...document.querySelectorAll('#print-render > div')].map(d => d.innerText);
+    return [...document.querySelectorAll('#print-render > .imp-cadre > tbody > tr > td > div')].map(d => d.innerText);
   }, j);
 
   const pages = await imprime(D);
