@@ -4,7 +4,7 @@
 //  1) L'électrophorèse s'interprète sur le PROFIL seul (AA, AS, SC…) : les
 //     fractions (Hb A, A2, F, S, C…) sont des mesures, jamais commentées
 //     une par une.
-//  2) Un bilan (plusieurs domaines de biochimie) reçoit en tête une synthèse
+//  2) Un bilan (plusieurs domaines de biochimie) reçoit à la fin une synthèse
 //     d'une ligne par domaine : Normal / À surveiller / Anormal.
 //
 //  Règles de prudence :

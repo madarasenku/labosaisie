@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════
 //  v13.280 — Électrophorèse : seul le PROFIL est interprété (jamais chaque
-//  hémoglobine). Bilan (≥ 2 domaines de biochimie) : interprétation en tête.
+//  hémoglobine). Bilan (≥ 2 domaines de biochimie) : interprétation à la fin.
 // ════════════════════════════════════════════════════════════════════
 const { serve, openApp, createReporter } = require('./helpers');
 
@@ -30,7 +30,7 @@ const bio = (gly, i) => ({ 'Glycémie à jeun': v(gly, 'g/L', i), 'Urée': v(0.3
         lignes[tr.cells[0].textContent] = [tr.cells[1].textContent, tr.cells[2].textContent]; });
       const c = div.querySelector('.cr-concl');
       return { html, txt: div.querySelector('.cr-body').textContent.replace(/\s+/g, ' '), lignes, concl: c ? c.textContent : '',
-               bilan: !!div.querySelector('.cr-bilan'), ordre: div.querySelector('.cr-body').innerHTML.indexOf('cr-synthese') < div.querySelector('.cr-body').innerHTML.indexOf('cr-bandeau') };
+               bilan: !!div.querySelector('.cr-bilan'), ordre: [...div.querySelectorAll('.cr-body table.cr-t')].findIndex(t => t.classList.contains('cr-synthese')) === div.querySelectorAll('.cr-body table.cr-t').length - 1 };
     }, d);
 
     r.section('Électrophorèse : le profil, pas les fractions');
@@ -61,7 +61,7 @@ const bio = (gly, i) => ({ 'Glycémie à jeun': v(gly, 'g/L', i), 'Urée': v(0.3
 
     r.section('Bilan normal');
     const ok = await rendre(dossier({ 'Hématologie': [NFS], 'Biochimie': BIO }, { 'Hématologie': nfs(14.2, '', 90, ''), 'Biochimie': bio(0.92) }));
-    r.check('synthèse avant les tableaux', ok.bilan && ok.ordre, true);
+    r.check('synthèse en dernier, après tous les tableaux', ok.bilan && ok.ordre, true);
     r.check('un domaine par ligne', Object.keys(ok.lignes).join(' | '), 'Sang (NFS) | Sucre (diabète) | Reins');
     r.check('tout est normal', Object.values(ok.lignes).every(l => l[0] === 'Normal'), true);
     r.check('conclusion', /Pas d'anomalie décelée/.test(ok.concl), true);

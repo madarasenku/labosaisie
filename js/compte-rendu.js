@@ -124,7 +124,7 @@ function crBlocEPHB(res, bilan) {
   });
   const profil = crV(res['Profil Hb']);
   if (profil) rows.push({ interpretation: 'Profil : ' + profil.replace(/^Profil\s+/, ''), fort: true });
-  // Dans un bilan, cette phrase est déjà dans la synthèse en tête.
+  // Dans un bilan, cette phrase est déjà dans la synthèse finale.
   const lecture = !bilan && typeof interpretationProfilHb === 'function' ? interpretationProfilHb(profil) : null;
   if (lecture) rows.push({ interpretation: 'Interprétation : ' + lecture.texte });
   const com = crV(res['Commentaire Hb']);
@@ -489,7 +489,7 @@ const CR_STYLE = `
   .cr-interp { font-style:italic; font-size:8.5pt; text-align:center; background:#eee; }
   .cr-interp.cr-profil { font-style:normal; font-weight:800; font-size:11pt; }
   .cr-sens { display:none; }
-  /* ✅ v13.280 — BILAN (plusieurs domaines de biochimie) : synthèse en tête,
+  /* ✅ v13.280 — BILAN (plusieurs domaines de biochimie) : synthèse à la fin,
      colonnes alignées d'un tableau à l'autre, lignes resserrées, sens de
      l'anomalie (▲ ▼) à côté de la valeur. */
   .cr-bilan .cr-t { table-layout:fixed; margin-bottom:5px; }
@@ -638,7 +638,7 @@ async function crBuildHTML(record) {
   // ── Blocs de contenu : CHAQUE tableau devient un bloc indivisible, pour que la
   //    pagination place les blocs entiers page par page (jamais coupés). ──
   // ✅ v13.280 — Un bilan (≥ 2 domaines de biochimie) a sa propre présentation,
-  //   avec une interprétation en tête (js/interpretation-bilan.js).
+  //   avec une interprétation à la fin (js/interpretation-bilan.js).
   const ctxBilan = { hema, bio, sero, bact: sub('Bactériologie'), para: sub('Parasitologie'),
     profile, autorises, seroOrd, bpn: _estBPN, demande: estCoche };
   const estBilan = typeof crEstBilan === 'function' && crEstBilan(ctxBilan);
@@ -740,10 +740,6 @@ async function crBuildHTML(record) {
   // ── Corps qui s'écoule (le navigateur le répartit sur les feuilles) ──
   //   INTRO (page 1) → blocs hématologie → [saut imposé] → blocs bio/sérologie.
   let corps = INTRO;
-  if (estBilan) {
-    try { corps = corps.replace('<div class="cr-bandeau">', () => crBlocInterpretation(ctxBilan, nonFaits) + '<div class="cr-bandeau">'); }
-    catch (e) { console.error('interprétation du bilan :', e); }   // les résultats s'impriment quand même
-  }
   blocsHema.forEach(b => { corps += b; });
   if (_forceSeroBreak) corps += '<div class="cr-break"></div>';
   blocsBio.forEach((b, i) => {
@@ -751,6 +747,11 @@ async function crBuildHTML(record) {
     // saut pour éviter une feuille vide si le navigateur double le break.
     corps += b;
   });
+  // Bilan : l'interprétation vient EN DERNIER, après tous les résultats.
+  if (estBilan) {
+    try { corps += crBlocInterpretation(ctxBilan, nonFaits); }
+    catch (e) { console.error('interprétation du bilan :', e); }   // les résultats s'impriment quand même
+  }
   if (!blocsHema.length && !blocsBio.length) {
     corps += '<p style="text-align:center;font-style:italic;color:#555">Aucun résultat saisi pour ce dossier.</p>';
   }
