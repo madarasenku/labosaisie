@@ -717,6 +717,7 @@ async function renderUsersList() {
     return;
   }
   _limiterRolesProposes();
+  afficherMesCachets();
   b.innerHTML = `<tr><td colspan="4"><div class="empty-state">Chargement…</div></td></tr>`;
   const { data, error } = await _sb.rpc('list_users_admin', { p_token: TK() });
   if (error) {
