@@ -31,8 +31,8 @@
    checkForUpdate() dans index.html).
    ============================================================ */
 
-const APP_VERSION = '13.281-t1';
-const CACHE = 'cpmi-labo-PREVIEW-v247';
+const APP_VERSION = '13.282-t1';
+const CACHE = 'cpmi-labo-PREVIEW-v248';
 const v = url => url + '?v=' + APP_VERSION;
 const famille = nom => nom.replace(/[\d.]+$/, '');   // 'cpmi-labo-v222' → 'cpmi-labo-v'
 
@@ -67,6 +67,7 @@ const PRECACHE = [
   v('./js/stats.js'),
   v('./js/interpretation-bilan.js'),
   v('./js/compte-rendu.js'),
+  v('./js/cachets.js'),
   v('./js/impression.js'),
   v('./js/export-pdf.js'),
   v('./js/sauvegarde.js'),

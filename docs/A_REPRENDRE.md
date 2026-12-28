@@ -15,7 +15,8 @@ Points mis en attente le 27/10/2026, à la demande de l'administrateur.
 - [ ] Régénérer le SQL d'installation des bases clientes : celui de la v13.266 n'a pas
       les fonctions de la v13.268–269 (archive notée, suppression d'un mois archivé)
       ni la règle corrigée de la journée de service (jour_dossier, v13.271).
-- [ ] Reporter la v13.281 (prix sur le compte rendu et dans le code QR, plus de lien imprimé — aucun SQL),
+- [ ] Reporter la v13.282 (cachets de l'administrateur sur les bulletins ; SQL « LaboSaisie-v13.282-cachets.sql »),
+      la v13.281 (prix sur le compte rendu et dans le code QR, plus de lien imprimé — aucun SQL),
       la v13.280 (électrophorèse : seul le profil est interprété ; interprétation à la fin des
       bilans, nouveau fichier js/interpretation-bilan.js — aucun SQL), la v13.279 (cahiers numérotés par colonne, réduction conservée à la modification,
       prescripteur obligatoire et nom de l'externe conservé — aucun SQL), la v13.278 (chiffres des mois supprimés filtrés par rôle : tout / visible / son compte ;

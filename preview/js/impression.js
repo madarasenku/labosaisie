@@ -585,8 +585,10 @@ async function _injectAndPrint(html) {
 
 // Imprime UN dossier (compat : ancien point d'entrée).
 async function buildAndPrint(r) {
+  const cachets = await demanderCachet();       // ✅ v13.282 — administrateur : avec ou sans
+  if (cachets === null) return;                 // impression annulée
   const html = await buildRecordPrintHTML(r);
-  await _injectAndPrint(html);
+  await _injectAndPrint(poserCachets(html, cachets));
 }
 
 // ✅ v13.133 — Imprime PLUSIEURS dossiers d'affilée, un par page (saut de page
@@ -601,7 +603,9 @@ async function printLot(records) {
     try { const pr = prepareRecordForPrint(r); if (pr) parts.push(await buildRecordPrintHTML(pr)); } catch (e) {}
   }
   if (!parts.length) return;
-  const html = parts.join('<div style="break-after:page;page-break-after:always"></div>');
+  const cachets = await demanderCachet();       // une seule question pour tout le lot
+  if (cachets === null) return;
+  const html = parts.map(x => poserCachets(x, cachets)).join('<div style="break-after:page;page-break-after:always"></div>');
   await _injectAndPrint(html);
 }
 
