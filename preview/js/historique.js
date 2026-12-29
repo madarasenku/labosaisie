@@ -1217,9 +1217,12 @@ function showEditPatientModal(id) {
         </div>
         <div style="grid-column:1/-1">
           <label style="font-size:11.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Médecin prescripteur</label>
+          <div style="display:flex;gap:6px">
           <input id="ep_medecin" type="text" value="${esc((p.medecin || '').toUpperCase())}"
             oninput="forcerMajuscule(this)"
-            style="width:100%;border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 11px;font-size:13px;box-sizing:border-box;text-transform:uppercase">
+            style="flex:1;min-width:0;border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 11px;font-size:13px;box-sizing:border-box;text-transform:uppercase">
+          <button type="button" class="btn btn-outline" onclick="rechercherPrescripteurModif()" style="padding:8px 12px;font-size:12.5px">Chercher</button>
+          </div>
         </div>
         <div>
           <label style="font-size:11.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Service</label>
@@ -1292,7 +1295,7 @@ async function savePatientEdit(id) {
       patient:        updatedPatient,
       resultats:      record.resultats,
       montant:        record.montant,
-      prescripteur_id: record.prescripteur_id,
+      prescripteur_id: prescripteurPourNom(updatedPatient.medecin, record),   // ✅ v13.283 — suit le nom
     }, { onlyPatient: true });
 
     if (!updated) throw new Error('La mise à jour a échoué.');
