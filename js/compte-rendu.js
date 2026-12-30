@@ -527,6 +527,7 @@ async function crBuildHTML(record) {
   let R = (record && record.resultats) || {};
   const p = (record && record.patient) || {};
   const profile = (typeof profileFromPatient === 'function') ? profileFromPatient(p) : {};
+  if (p.age_complete_le) profile.recalculer = true;   // ✅ v13.284 — voir interpDosage()
 
   // ✅ v13.146 — DOSSIER MONO-ANALYSE : compte rendu vide.
   // printRecord() APLATIT un dossier à une seule analyse : il passe

@@ -2481,6 +2481,8 @@ async function saveRecordAll() {
     if (allerCaisse) showView('caisse');
     return;
   }
+  // ✅ v13.284 — Âge / sexe manquants : demandés ici, et les normes recalculées.
+  if (!await assurerAgeSexeResultats(getDB().find(rr => rr.id === _editingRecordId), p)) return;
   showLoading('Enregistrement…');
   try {
     const existing = getDB().find(rr => rr.id === _editingRecordId);
@@ -2563,6 +2565,7 @@ async function saveRecordAllFresh() {
   const tabsCoches = TAB_ORDER.filter(tid => TT[tid] &&
     getCatalogueComplet().some(ex => ex.tab === tid && document.getElementById(ex.id)?.checked));
   if (!tabsCoches.length) { toast('⚠ Aucun examen coché', 'err'); return; }
+  if (!await assurerAgeSexe(p)) return;   // ✅ v13.284
 
   showLoading('Enregistrement…');
   try {

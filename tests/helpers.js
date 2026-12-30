@@ -229,6 +229,11 @@ async function openApp(opts = {}) {
   }
   await page.goto(base + cible, { waitUntil: 'load' });
   await page.waitForTimeout(cible.endsWith('/index.html') ? 2500 : 900);
+  // v13.284 — L'application demande l'âge et le sexe manquants avant d'enregistrer.
+  // Les essais qui ne portent pas sur ce point répondent « Je ne sais pas ».
+  if (!opts.demanderAgeSexe) {
+    await page.evaluate(() => { if (typeof demanderAgeSexe === 'function') window.demanderAgeSexe = async () => ({ age: '', sexe: '', inconnu: true }); });
+  }
   return { ctx, page, errors };
 }
 

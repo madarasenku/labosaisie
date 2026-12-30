@@ -43,7 +43,9 @@ function interpDosage(p, v, profile) {
   // « 1. 37 » ou « 1,37 » étaient lus « 1 » à la saisie : l'interprétation alors
   // enregistrée peut être fausse, on la recalcule.
   const malEcrit = /[\s,]/.test(crV(v.valeur));
-  if (!malEcrit && (v.interp === 'Élevé' || v.interp === 'Bas' || v.interp === 'Normal')) return v.interp;
+  // Âge ou sexe ajoutés APRÈS la saisie : jugés alors avec les normes de l'adulte.
+  const aRefaire = malEcrit || (profile && profile.recalculer);
+  if (!aRefaire && (v.interp === 'Élevé' || v.interp === 'Bas' || v.interp === 'Normal')) return v.interp;
   const n = ibNombre(v.valeur);
   if (n == null) return '';
   if (v.unite && p.unit && String(v.unite) !== String(p.unit)) return '';  // autre unité que la référence
