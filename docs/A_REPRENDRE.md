@@ -15,7 +15,8 @@ Points mis en attente le 27/10/2026, à la demande de l'administrateur.
 - [ ] Régénérer le SQL d'installation des bases clientes : celui de la v13.266 n'a pas
       les fonctions de la v13.268–269 (archive notée, suppression d'un mois archivé)
       ni la règle corrigée de la journée de service (jour_dossier, v13.271).
-- [ ] Reporter la v13.285 (ristournes calculées sous le second cahier ; SQL « LaboSaisie-v13.285-ristournes.sql »),
+- [ ] Reporter la v13.286 (démarrage plus rapide : fichiers téléchargés ensemble, Excel/PDF/graphiques à la demande,
+      liste demandée d'avance, nouveau fichier js/bibliotheques.js — aucun SQL), la v13.285 (ristournes calculées sous le second cahier ; SQL « LaboSaisie-v13.285-ristournes.sql »),
       la v13.284 (âge et sexe demandés ; SQL « LaboSaisie-v13.284-age-sexe.sql »),
       la v13.283 (recherche du prescripteur en tapant quelques lettres ; le lien suit le nom modifié — aucun SQL),
       la v13.282 (cachets de l'administrateur sur les bulletins ; SQL « LaboSaisie-v13.282-cachets.sql »),

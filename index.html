@@ -11,6 +11,54 @@
      le SVG→PNG d'impression. frame-ancestors/X-Frame-Options ne sont pas
      posables en <meta> → anti-iframe en JS juste dessous. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://uvxxbihlagfncraokqlg.supabase.co wss://uvxxbihlagfncraokqlg.supabase.co; worker-src 'self'; manifest-src 'self' blob:; form-action 'self'">
+<!-- ✅ v13.286 — TÉLÉCHARGEMENTS EN PARALLÈLE. À cause de la règle de sécurité
+     ci-dessus (balise CSP), le navigateur ne prépare rien d'avance : il lisait
+     les ~40 fichiers UN PAR UN, chacun attendant la fin du précédent (une dizaine
+     de secondes sur une connexion lente, à chaque nouvelle version). Cette liste
+     les lui annonce tous d'un coup. Tout nouveau <script> ou feuille de style doit
+     y figurer (vérifié par tests/deploiement). -->
+<link rel="preconnect" href="https://uvxxbihlagfncraokqlg.supabase.co" crossorigin>
+<link rel="preload" as="style" href="./vendor/fonts/poppins.css">
+<link rel="preload" as="style" href="./css/app.css?v=13.286">
+<link rel="preload" as="style" href="./css/theme.css?v=13.286">
+<link rel="preload" as="script" href="./vendor/supabase-2.39.7.umd.js">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./vendor/fonts/plus-jakarta-sans-latin-var.woff2">
+<link rel="preload" as="script" href="./js/qr-generator.js?v=13.286">
+<link rel="preload" as="script" href="./js/pwa-manifest.js?v=13.286">
+<link rel="preload" as="script" href="./js/bibliotheques.js?v=13.286">
+<link rel="preload" as="script" href="./js/periode-nav.js?v=13.286">
+<link rel="preload" as="script" href="./js/donnees-analyses.js?v=13.286">
+<link rel="preload" as="script" href="./js/dfg.js?v=13.286">
+<link rel="preload" as="script" href="./js/navigation.js?v=13.286">
+<link rel="preload" as="script" href="./js/supabase-db.js?v=13.286">
+<link rel="preload" as="script" href="./js/historique.js?v=13.286">
+<link rel="preload" as="script" href="./js/export-excel.js?v=13.286">
+<link rel="preload" as="script" href="./js/prescripteurs.js?v=13.286">
+<link rel="preload" as="script" href="./js/choix-prescripteur.js?v=13.286">
+<link rel="preload" as="script" href="./js/age-sexe.js?v=13.286">
+<link rel="preload" as="script" href="./js/saisie.js?v=13.286">
+<link rel="preload" as="script" href="./js/completude.js?v=13.286">
+<link rel="preload" as="script" href="./js/grille.js?v=13.286">
+<link rel="preload" as="script" href="./js/ui-auth.js?v=13.286">
+<link rel="preload" as="script" href="./js/session-pwa.js?v=13.286">
+<link rel="preload" as="script" href="./js/ambiance.js?v=13.286">
+<link rel="preload" as="script" href="./js/saisie-mobile.js?v=13.286">
+<link rel="preload" as="script" href="./js/stats.js?v=13.286">
+<link rel="preload" as="script" href="./js/interpretation-bilan.js?v=13.286">
+<link rel="preload" as="script" href="./js/compte-rendu.js?v=13.286">
+<link rel="preload" as="script" href="./js/cachets.js?v=13.286">
+<link rel="preload" as="script" href="./js/impression.js?v=13.286">
+<link rel="preload" as="script" href="./js/export-pdf.js?v=13.286">
+<link rel="preload" as="script" href="./js/sauvegarde.js?v=13.286">
+<link rel="preload" as="script" href="./js/cloture-caisse.js?v=13.286">
+<link rel="preload" as="script" href="./js/registre-jour.js?v=13.286">
+<link rel="preload" as="script" href="./js/electrophorese.js?v=13.286">
+<link rel="preload" as="script" href="./js/tdr.js?v=13.286">
+<link rel="preload" as="script" href="./js/enveloppes.js?v=13.286">
+<link rel="preload" as="script" href="./js/coffre.js?v=13.286">
+<link rel="preload" as="script" href="./js/cahier-jaune.js?v=13.286">
+<link rel="preload" as="script" href="./js/ristournes-cahier.js?v=13.286">
+<link rel="preload" as="script" href="./js/archive-mois.js?v=13.286">
 <meta name="referrer" content="no-referrer">
 <script>/* anti-clickjacking : hors iframe normalement ; si encadré, on casse le cadre, sinon on masque */(function(){try{if(self!==top){document.documentElement.style.visibility='hidden';top.location=self.location;}}catch(e){try{document.documentElement.style.display='none';}catch(_){}}})();</script>
 <title>CPMI — Centre de Protection Mère et Infantile · Laboratoire</title>
@@ -24,7 +72,7 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjM4IiBmaWxsPSIjMWE0NDgwIi8+PHBhdGggZD0iTTk2IDU0Yy0xNiAwLTMwIDEyLjYtMzAgMzEuNSAwIDE0LjQgOC43IDI3IDIxIDMzLjl2MTAuMmMtMTMuNSAzLTI0IDEwLjgtMjguMiAyMWg3NC40Yy00LjItMTAuMi0xNS0xOC0yOC44LTIxdi0xMC4yYzEyLjMtNi45IDIxLTE5LjUgMjEtMzMuOUMxMjYgNjYuNiAxMTIgNTQgOTYgNTR6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iOTYiIGN5PSI0MiIgcj0iMTAiIGZpbGw9IiNmZmYiLz48ZyBmaWxsPSIjZmJiZjI0Ij48cmVjdCB4PSIxMzgiIHk9IjEyMCIgd2lkdGg9IjkuNiIgaGVpZ2h0PSIzMyIgcng9IjMuNiIvPjxyZWN0IHg9IjEyNCIgeT0iMTMzIiB3aWR0aD0iMzMiIGhlaWdodD0iOS42IiByeD0iMy42Ii8+PC9nPjwvc3ZnPg==">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjM4IiBmaWxsPSIjMWE0NDgwIi8+PHBhdGggZD0iTTk2IDU0Yy0xNiAwLTMwIDEyLjYtMzAgMzEuNSAwIDE0LjQgOC43IDI3IDIxIDMzLjl2MTAuMmMtMTMuNSAzLTI0IDEwLjgtMjguMiAyMWg3NC40Yy00LjItMTAuMi0xNS0xOC0yOC44LTIxdi0xMC4yYzEyLjMtNi45IDIxLTE5LjUgMjEtMzMuOUMxMjYgNjYuNiAxMTIgNTQgOTYgNTR6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iOTYiIGN5PSI0MiIgcj0iMTAiIGZpbGw9IiNmZmYiLz48ZyBmaWxsPSIjZmJiZjI0Ij48cmVjdCB4PSIxMzgiIHk9IjEyMCIgd2lkdGg9IjkuNiIgaGVpZ2h0PSIzMyIgcng9IjMuNiIvPjxyZWN0IHg9IjEyNCIgeT0iMTMzIiB3aWR0aD0iMzMiIGhlaWdodD0iOS42IiByeD0iMy42Ii8+PC9nPjwvc3ZnPg==">
 <link id="pwa-manifest" rel="manifest">
-<link rel="stylesheet" href="./vendor/fonts/poppins.css?v=13.285">
+<link rel="stylesheet" href="./vendor/fonts/poppins.css">
 <!-- ✅ v13.69 — BIBLIOTHÈQUES HÉBERGÉES LOCALEMENT (dossier vendor/)
      Auparavant chargées depuis cdnjs / jsdelivr. Deux raisons du changement :
        1. Sécurité — un CDN compromis pouvait injecter du code arbitraire dans
@@ -35,16 +83,11 @@
      Versions figées, identiques à celles servies auparavant par le CDN.
      Pour mettre à jour : npm pack <paquet>@<version>, copier le bundle UMD
      dans vendor/, puis bumper CACHE dans sw.js. -->
-<!-- ✅ v13.231 — Bibliothèques lourdes (export Excel, graphiques, PDF, QR) en
-     `defer` : elles ne servent qu'à l'export/impression, déclenchés par un clic
-     bien après l'affichage. Les sortir du chemin de rendu accélère l'ouverture
-     (surtout pour l'agent qui ne les utilise pas). Supabase reste synchrone :
-     la session en a besoin immédiatement au chargement. -->
-<script src="./vendor/exceljs-4.4.0.min.js?v=13.285" defer></script>
-<script src="./vendor/chart-4.4.1.umd.js?v=13.285" defer></script>
-<script src="./vendor/supabase-2.39.7.umd.js?v=13.285"></script>
-<script src="./vendor/jspdf-2.5.1.umd.min.js?v=13.285" defer></script>
-<script src="./vendor/jspdf-autotable-3.8.2.min.js?v=13.285" defer></script>
+<!-- ✅ v13.286 — Excel, PDF et graphiques ne sont plus chargés au démarrage mais
+     au premier usage (js/bibliotheques.js). Les fichiers de vendor/ portent leur
+     version dans leur NOM : pas de ?v=, donc aucune mise à jour de l'application
+     ne les fait retélécharger. Pour les changer : nouveau nom de fichier. -->
+<script src="./vendor/supabase-2.39.7.umd.js"></script>
 <!-- ✅ v13.53 — Générateur QR intégré (fonctionne hors-ligne, sans CDN) -->
 <script>
 /* ✅ v13.277 — GARDE « CHARGEMENT INCOMPLET ». Si la connexion coupe un instant,
@@ -81,10 +124,10 @@
   });
 })();
 </script>
-<script src="./js/qr-generator.js?v=13.285" defer></script>
-<link rel="stylesheet" href="./css/app.css?v=13.285">
+<script src="./js/qr-generator.js?v=13.286" defer></script>
+<link rel="stylesheet" href="./css/app.css?v=13.286">
 <!-- Nouvelle interface (jour « Médical frais » / nuit « Sombre élégant ») -->
-<link rel="stylesheet" href="./css/theme.css?v=13.285">
+<link rel="stylesheet" href="./css/theme.css?v=13.286">
 </head>
 <body>
 <!-- ✅ v13.138 — Badge de version : permet de vérifier d'un coup d'œil quelle
@@ -129,7 +172,7 @@
 <!-- Canvas arrière-plan animé CPMI -->
 <canvas id="cpmi-bg-canvas"></canvas>
 
-<script src="./js/pwa-manifest.js?v=13.285"></script>
+<script src="./js/pwa-manifest.js?v=13.286"></script>
 
   <div id="record-preview" class="record-preview"></div>
 
@@ -2728,23 +2771,24 @@
 
 <div id="toast"></div>
 
-<script src="./js/periode-nav.js?v=13.285"></script>
-<script src="./js/donnees-analyses.js?v=13.285"></script>
-<script src="./js/dfg.js?v=13.285"></script>
-<script src="./js/navigation.js?v=13.285"></script>
-<script src="./js/supabase-db.js?v=13.285"></script>
-<script src="./js/historique.js?v=13.285"></script>
-<script src="./js/export-excel.js?v=13.285"></script>
-<script src="./js/prescripteurs.js?v=13.285"></script>
-<script src="./js/choix-prescripteur.js?v=13.285"></script>
-<script src="./js/age-sexe.js?v=13.285"></script>
-<script src="./js/saisie.js?v=13.285"></script>
-<script src="./js/completude.js?v=13.285"></script>
-<script src="./js/grille.js?v=13.285"></script>
-<script src="./js/ui-auth.js?v=13.285"></script>
-<script src="./js/session-pwa.js?v=13.285"></script>
-<script src="./js/ambiance.js?v=13.285"></script>
-<script src="./js/saisie-mobile.js?v=13.285"></script>
+<script src="./js/bibliotheques.js?v=13.286"></script>
+<script src="./js/periode-nav.js?v=13.286"></script>
+<script src="./js/donnees-analyses.js?v=13.286"></script>
+<script src="./js/dfg.js?v=13.286"></script>
+<script src="./js/navigation.js?v=13.286"></script>
+<script src="./js/supabase-db.js?v=13.286"></script>
+<script src="./js/historique.js?v=13.286"></script>
+<script src="./js/export-excel.js?v=13.286"></script>
+<script src="./js/prescripteurs.js?v=13.286"></script>
+<script src="./js/choix-prescripteur.js?v=13.286"></script>
+<script src="./js/age-sexe.js?v=13.286"></script>
+<script src="./js/saisie.js?v=13.286"></script>
+<script src="./js/completude.js?v=13.286"></script>
+<script src="./js/grille.js?v=13.286"></script>
+<script src="./js/ui-auth.js?v=13.286"></script>
+<script src="./js/session-pwa.js?v=13.286"></script>
+<script src="./js/ambiance.js?v=13.286"></script>
+<script src="./js/saisie-mobile.js?v=13.286"></script>
 
 <!-- ✅ v13.201 — Barre d'onglets mobile (paradigme maquette mobile). Affichée
      uniquement sur téléphone (≤ 640px). Réutilise showView ; visibilité/actif
@@ -3013,22 +3057,22 @@
   <div class="loading-label" id="loading-label">Chargement…</div>
 </div>
 
-<script src="./js/stats.js?v=13.285"></script>
-<script src="./js/interpretation-bilan.js?v=13.285"></script>
-<script src="./js/compte-rendu.js?v=13.285"></script>
-<script src="./js/cachets.js?v=13.285"></script>
-<script src="./js/impression.js?v=13.285"></script>
-<script src="./js/export-pdf.js?v=13.285"></script>
-<script src="./js/sauvegarde.js?v=13.285"></script>
-<script src="./js/cloture-caisse.js?v=13.285"></script>
-<script src="./js/registre-jour.js?v=13.285"></script>
-<script src="./js/electrophorese.js?v=13.285"></script>
-<script src="./js/tdr.js?v=13.285"></script>
-<script src="./js/enveloppes.js?v=13.285"></script>
-<script src="./js/coffre.js?v=13.285"></script>
-<script src="./js/cahier-jaune.js?v=13.285"></script>
-<script src="./js/ristournes-cahier.js?v=13.285"></script>
-<script src="./js/archive-mois.js?v=13.285"></script>
+<script src="./js/stats.js?v=13.286"></script>
+<script src="./js/interpretation-bilan.js?v=13.286"></script>
+<script src="./js/compte-rendu.js?v=13.286"></script>
+<script src="./js/cachets.js?v=13.286"></script>
+<script src="./js/impression.js?v=13.286"></script>
+<script src="./js/export-pdf.js?v=13.286"></script>
+<script src="./js/sauvegarde.js?v=13.286"></script>
+<script src="./js/cloture-caisse.js?v=13.286"></script>
+<script src="./js/registre-jour.js?v=13.286"></script>
+<script src="./js/electrophorese.js?v=13.286"></script>
+<script src="./js/tdr.js?v=13.286"></script>
+<script src="./js/enveloppes.js?v=13.286"></script>
+<script src="./js/coffre.js?v=13.286"></script>
+<script src="./js/cahier-jaune.js?v=13.286"></script>
+<script src="./js/ristournes-cahier.js?v=13.286"></script>
+<script src="./js/archive-mois.js?v=13.286"></script>
 
 <script>
 /* ── Navigation rapide dans les tables de résultats (v13.95) ──────────────

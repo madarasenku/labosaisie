@@ -31,12 +31,18 @@ const lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   for (const f of ['index.html', 'login.html', 'soignant.html']) {
     const html = lire(f);
     // Tout <script src> / <link rel=stylesheet> pointant vers js/ css/ vendor/
-    const refs = [
+    const tous = [
       ...html.matchAll(/<script src="(\.\/(?:js|vendor)\/[^"]+)"/g),
       ...html.matchAll(/<link rel="stylesheet" href="(\.\/(?:css|vendor)\/[^"]+)"/g),
     ].map(m => m[1]);
+    // ✅ v13.286 — vendor/ : la version est dans le NOM du fichier. Un ?v= le ferait
+    // retélécharger à chaque mise à jour de l'application, pour un contenu identique.
+    const vendor = tous.filter(u => u.startsWith('./vendor/')), refs = tous.filter(u => !vendor.includes(u));
+    r.check(`${f} — vendor/ sans ?v=`, vendor.filter(u => u.includes('?')).join(', ') || 'aucun', 'aucun');
+    r.check(`${f} — bibliothèques au nom daté d'une version`,
+            vendor.filter(u => u.endsWith('.js') && !/-\d+\.\d+\.\d+\./.test(u)).join(', ') || 'toutes', 'toutes');
 
-    r.check(`${f} — actifs référencés`, refs.length > 0, true);
+    r.check(`${f} — actifs référencés`, tous.length > 0, true);
     const sansVersion = refs.filter(u => !u.includes('?v='));
     r.check(`${f} — aucun actif sans ?v=`,
             sansVersion.join(', ') || 'aucun', 'aucun');
@@ -46,7 +52,8 @@ const lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   }
 
   r.section('Le service worker précache les mêmes URL');
-  const precache = [...sw.matchAll(/v\('(\.\/[^']+)'\)/g)].map(m => m[1] + '?v=' + version);
+  const precache = [...sw.matchAll(/v\('(\.\/[^']+)'\)/g)].map(m => m[1] + '?v=' + version)
+    .concat([...sw.matchAll(/^\s+'(\.\/vendor\/[^']+)',/gm)].map(m => m[1]));
   const html = lire('index.html');
   const refsIndex = [
     ...html.matchAll(/<script src="(\.\/(?:js|vendor)\/[^"]+)"/g),
@@ -57,6 +64,25 @@ const lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const absents = refsIndex.filter(u => !precache.includes(u));
   r.check('aucun actif référencé absent du précache',
           absents.join(', ') || 'aucun', 'aucun');
+
+  // ✅ v13.286 — Chargées à la demande : absentes du HTML, donc à vérifier ici.
+  const aLaDemande = [...lire('js/bibliotheques.js').matchAll(/'([a-z0-9.-]+\.js)'/g)].map(m => './vendor/' + m[1]);
+  r.check('bibliothèques à la demande : 4 fichiers', aLaDemande.length, 4);
+  r.check('… présentes sur le disque et pré-cachées',
+          aLaDemande.filter(u => !precache.includes(u) || !fs.existsSync(path.join(__dirname, '..', u))).join(', ') || 'toutes', 'toutes');
+  r.check('… plus chargées au démarrage', aLaDemande.filter(u => html.includes(u)).join(', ') || 'aucune', 'aucune');
+
+  r.section('Téléchargements annoncés d\'avance (en parallèle)');
+  // La balise CSP empêche le navigateur de préparer les fichiers suivants : sans
+  // cette liste il les télécharge un par un (~40 allers-retours).
+  const annonces = [...html.matchAll(/<link rel="preload" as="(?:script|style)" href="([^"]+)">/g)].map(m => m[1]);
+  r.check('tout script et feuille de style est annoncé',
+          refsIndex.filter(u => !annonces.includes(u)).join(', ') || 'tous', 'tous');
+  r.check('rien d\'annoncé pour rien', annonces.filter(u => !refsIndex.includes(u)).join(', ') || 'rien', 'rien');
+  r.check('annonces avant le premier script', html.indexOf('rel="preload"') < html.indexOf('<script src='), true);
+  const base = /const SUPABASE_URL = '([^']+)'/.exec(lire('js/supabase-db.js'))?.[1];
+  r.check('connexion au serveur préparée (même adresse)',
+          html.includes('<link rel="preconnect" href="' + base + '" crossorigin>'), true);
 
   r.section('Le nom du cache change à chaque version');
   const cache = /const CACHE = '([^']+)'/.exec(sw)?.[1];
