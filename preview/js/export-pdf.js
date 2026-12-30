@@ -36,7 +36,7 @@ async function exportRecord(id) {
   const record = (typeof recordForOutput === 'function' ? recordForOutput(id) : getDB().find(x => x.id === id));
   if (!record) { toast('Fiche introuvable', 'err'); return; }
   if (typeof sortieAutorisee === 'function' && !sortieAutorisee(id)) return;
-  if (!ensureExcelJSReady()) return;
+  if (!await ensureExcelJSReady()) return;
   await ensureFull(record); // ✅ v13.148 — charger le détail (sinon Excel vide : tout « à compléter »)
 
   const wb = new ExcelJS.Workbook();
@@ -137,7 +137,7 @@ async function exportRecord(id) {
 // (même N° de dossier) — appelé depuis le bouton 📁 de l'historique,
 // qui n'apparaît que lorsque ce dossier a plusieurs fiches enregistrées.
 async function exportPatientComplet(dossier) {
-  if (!ensureExcelJSReady()) return;
+  if (!await ensureExcelJSReady()) return;
   await refreshDB();
   const db = getDB();
   const recs = db.filter(r => r.patient.dossier === dossier)
@@ -196,10 +196,7 @@ async function buildPDF(r, analyses) {
   const HEMA_FL_PRINT     = HEMA_FL.map(p => p.name);
 
   // Protection contre CDN non chargé
-  if (!window.jspdf || !window.jspdf.jsPDF) {
-    toast('Bibliothèque PDF non disponible — vérifiez votre connexion internet', 'err');
-    return;
-  }
+  if (!await pdfPret()) return;
   const { jsPDF } = window.jspdf;
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -718,8 +715,8 @@ async function buildPDF(r, analyses) {
 // ──────────────────────────────────────────────────────────────
 
 
-function exportRistournesPDF() {
-  if (!window.jspdf?.jsPDF) { toast('Bibliothèque PDF non disponible', 'err'); return; }
+async function exportRistournesPDF() {
+  if (!await pdfPret()) return;
   const mois = parseInt(document.getElementById('rist-mois')?.value || (new Date().getMonth() + 1));
   const annee = parseInt(document.getElementById('rist-annee')?.value || new Date().getFullYear());
   const rows = computeRistournesData(mois, annee);
@@ -742,7 +739,7 @@ function exportRistournesPDF() {
   doc.save('Ristournes_' + MOIS_FR[mois - 1] + '_' + annee + '.pdf');
 }
 async function exportRistournesExcel() {
-  if (!window.ExcelJS) { toast('Bibliothèque Excel non disponible', 'err'); return; }
+  if (!await ensureExcelJSReady()) return;
   const mois = parseInt(document.getElementById('rist-mois')?.value || (new Date().getMonth() + 1));
   const annee = parseInt(document.getElementById('rist-annee')?.value || new Date().getFullYear());
   const rows = computeRistournesData(mois, annee);
@@ -819,9 +816,7 @@ function _pointJournalierData() {
 }
 
 async function exportPointJournalierExcel() {
-  if (typeof ensureExcelJSReady === 'function' ? !ensureExcelJSReady() : !window.ExcelJS) {
-    toast('Bibliothèque Excel non disponible', 'err'); return;
-  }
+  if (!await ensureExcelJSReady()) return;
   await refreshDB();
   const D = _pointJournalierData();
   if (!D.jours.length) { toast('Aucune donnée sur la période sélectionnée', 'err'); return; }
@@ -869,8 +864,8 @@ async function exportPointJournalierExcel() {
   toast('Export Excel réussi ✓', 'ok');
 }
 
-function exportPointJournalierPDF() {
-  if (!window.jspdf?.jsPDF) { toast('Bibliothèque PDF non disponible', 'err'); return; }
+async function exportPointJournalierPDF() {
+  if (!await pdfPret()) return;
   const D = _pointJournalierData();
   if (!D.jours.length) { toast('Aucune donnée sur la période sélectionnée', 'err'); return; }
   const { doc } = _newPDFDoc();
@@ -939,7 +934,7 @@ function _newPDFDoc() {
   return { doc, jsPDF };
 }
 async function genererRapportMensuel() {
-  if (!window.jspdf?.jsPDF) { toast('Bibliothèque PDF non disponible', 'err'); return; }
+  if (!await pdfPret()) return;
   await refreshDB();
   const mois = parseInt(document.getElementById('rapport-mois')?.value || (new Date().getMonth() + 1));
   const annee = parseInt(document.getElementById('rapport-annee')?.value || new Date().getFullYear());
@@ -1005,7 +1000,7 @@ async function construireRapportMensuel(mois, annee) {
     const parJour = {};
     db.forEach(r => { const d = _recDate(r); if (d) parJour[d] = (parJour[d] || 0) + 1; });
     const jours = Object.keys(parJour).sort();
-    if (jours.length && typeof Chart !== 'undefined') {
+    if (jours.length && await chargerBibliotheque('graphiques')) {
       const cv = document.createElement('canvas'); cv.width = 800; cv.height = 360;
       const ch = new Chart(cv, { type: 'line', data: { labels: jours.map(j => j.slice(8)), datasets: [{ data: jours.map(j => parJour[j]), borderColor: '#0096c7', backgroundColor: 'rgba(0,150,199,.10)', fill: true, tension: .3 }] }, options: { responsive: false, animation: false, plugins: { legend: { display: false } } } });
       await new Promise(res => setTimeout(res, 250));

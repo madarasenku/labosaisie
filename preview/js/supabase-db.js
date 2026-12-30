@@ -448,12 +448,15 @@ async function _refreshDBUneFois(force) {
   if (!navigator.onLine) return _dbCache;
   // ✅ v13.254 — Repère de synchronisation pris AVANT le chargement : ce qui
   //   change pendant le chargement sera rattrapé par synchroniserPostes().
+  // ✅ v13.286 — Au démarrage, la liste a déjà été demandée (voir amorcerChargement).
+  const amorce = force ? null : await _amorcePrendre();
   if (_syncDepuis === null) await _syncRepere();
   const repereAvant = _syncDepuis;
   let data, error;
   try {
     // ✅ v13.266 — Par pages : le serveur coupait à 1 000 dossiers (les plus récents).
-    ({ data, error } = await rpcToutesLesLignes('get_resultats_light', { p_token: TK(), p_limit: 20000 }, TRI_JOUR_DESC));
+    ({ data, error } = (amorce && await amorce.liste)
+      || await rpcToutesLesLignes('get_resultats_light', { p_token: TK(), p_limit: 20000 }, TRI_JOUR_DESC));
   } catch (e) {
     if (isNetworkError(e)) return _dbCache;
     console.error('Erreur de chargement Supabase:', e);
@@ -498,6 +501,8 @@ async function _refreshDBUneFois(force) {
   //   sans un mot. On réessaie une fois, puis on reprend les valeurs connues
   //   avant le rechargement et on prévient.
   const lireEtat = async nom => {
+    const deja = amorce && await amorce[nom];
+    if (deja) return deja.data;
     for (let essai = 0; essai < 2; essai++) {
       try {
         const { data: lignes, error: err } = await rpcToutesLesLignes(nom, { p_token: TK() });
@@ -569,6 +574,50 @@ let _syncDepuis = null;                 // dernier numéro de modification connu
 const _syncVus = new Map();             // id → numéro déjà appliqué
 let _syncEnCours = false, _syncRerenduEnAttente = false, _syncTimer = null;
 const _SYNC_INTERVALLE_MS = 30000;
+
+// ✅ v13.286 — DÉMARRAGE PLUS RAPIDE : la liste des dossiers est demandée dès que
+//   ce fichier est lu, pendant que le navigateur charge les ~35 fichiers suivants,
+//   au lieu d'attendre qu'ils soient tous prêts. Mêmes appels, mêmes droits, dans
+//   le même ordre que _refreshDBUneFois : le repère D'ABORD, puis la liste, le
+//   masquage et la corbeille ensemble — tout changement survenu après le repère
+//   est rattrapé par synchroniserPostes(). Ne sert qu'UNE fois, au tout premier
+//   chargement ; au moindre doute (erreur, délai, autre jeton) on l'ignore et le
+//   chargement normal a lieu.
+let _amorce = null;
+const _AMORCE_VALIDITE_MS = 30000;
+function amorcerChargement() {
+  try {
+    if (MODE_VERIFICATION || !_sb || !navigator.onLine) return;
+    const s = JSON.parse(localStorage.getItem('labo_session_user') || 'null');
+    if (!s || !s.token || !(Date.now() < s.expiresAt)) return;
+    const jeton = s.token;
+    const lire = (nom, params, tri) => rpcToutesLesLignes(nom, Object.assign({ p_token: jeton }, params), tri)
+      .then(x => (x && !x.error && Array.isArray(x.data)) ? x : null).catch(() => null);
+    const repere = (async () => {
+      const { data } = await _sb.rpc('get_resultats_depuis', { p_token: jeton, p_depuis: null });
+      return (data && data.maj != null && !data.erreur) ? Number(data.maj) : null;
+    })().catch(() => null);
+    const apres = f => repere.then(m => m === null ? null : f());
+    _amorce = {
+      jeton, debut: Date.now(), repere,
+      liste: apres(() => lire('get_resultats_light', { p_limit: 20000 }, TRI_JOUR_DESC)),
+      get_restriction_status: apres(() => lire('get_restriction_status')),
+      get_deleted_status: apres(() => lire('get_deleted_status')),
+    };
+  } catch (e) { _amorce = null; }
+}
+
+/** Le chargement lancé d'avance, s'il est utilisable ; null sinon. */
+async function _amorcePrendre() {
+  const a = _amorce;
+  _amorce = null;
+  if (!a || a.jeton !== TK() || Date.now() - a.debut > _AMORCE_VALIDITE_MS) return null;
+  const maj = await a.repere;
+  // Un repère déjà posé peut être plus récent que cette liste : on ne la prend pas.
+  if (maj === null || _syncDepuis !== null) return null;
+  _syncDepuis = maj;
+  return a;
+}
 
 async function _syncRepere() {
   try {
@@ -2481,6 +2530,8 @@ async function saveRecordAll() {
     if (allerCaisse) showView('caisse');
     return;
   }
+  // ✅ v13.284 — Âge / sexe manquants : demandés ici, et les normes recalculées.
+  if (!await assurerAgeSexeResultats(getDB().find(rr => rr.id === _editingRecordId), p)) return;
   showLoading('Enregistrement…');
   try {
     const existing = getDB().find(rr => rr.id === _editingRecordId);
@@ -2563,6 +2614,7 @@ async function saveRecordAllFresh() {
   const tabsCoches = TAB_ORDER.filter(tid => TT[tid] &&
     getCatalogueComplet().some(ex => ex.tab === tid && document.getElementById(ex.id)?.checked));
   if (!tabsCoches.length) { toast('⚠ Aucun examen coché', 'err'); return; }
+  if (!await assurerAgeSexe(p)) return;   // ✅ v13.284
 
   showLoading('Enregistrement…');
   try {
@@ -3072,3 +3124,6 @@ function loadResultsIntoForm(type, res) {
 // ============================================================
 
 
+
+// ✅ v13.286 — Dernière ligne du fichier : tout ce dont elle a besoin est défini.
+amorcerChargement();

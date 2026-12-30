@@ -499,7 +499,7 @@ function _caisseHTML(mois, caisse, lignes, reductions, ristournes, maintenant) {
 
 // ── Tableur (mêmes chiffres) ──────────────────────────────────────
 async function _classeurArchive(mois, caisse, lignes, reductions, ristournes) {
-  if (typeof ExcelJS === 'undefined') return null;
+  if (!await chargerBibliotheque('excel')) return null;
   const wb = new ExcelJS.Workbook();
   wb.creator = 'LaboSaisie'; wb.title = 'Registre et caisse — ' + _libelleMois(mois);
   const feuille = (nom, colonnes, rangs) => {
@@ -774,7 +774,7 @@ async function construireArchiveMois(mois, avance) {
   if (excel) debut.push({ nom: dossierRacine + '3_Registre_et_caisse.xlsx', contenu: excel });
   let rapport = null;
   try {
-    if (typeof construireRapportMensuel === 'function' && window.jspdf && window.jspdf.jsPDF) {
+    if (typeof construireRapportMensuel === 'function' && await chargerBibliotheque('pdf')) {
       const [a, m] = mois.split('-').map(Number);
       rapport = (await construireRapportMensuel(m, a)).output('arraybuffer');
     }

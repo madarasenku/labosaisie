@@ -10,7 +10,7 @@
    LaboSaisie CPMI — print.js
    Fonctions d'impression, export PDF et export Excel
    v13.35 — extrait de index.html
-   Dépendances : ExcelJS, jsPDF, jspdf-autotable (chargés dans index.html)
+   Dépendances : ExcelJS, jsPDF, jspdf-autotable (chargés à la demande, voir bibliotheques.js)
    Variables globales attendues : _sb, TK(), _currentUser,
      getDB(), getRecordTypes(), getRecordResultats(), _fmtF(),
      _recDate(), toast(), showLoading(), hideLoading(), esc(),
@@ -18,12 +18,10 @@
      CATALOGUE_EXAMENS, _prescripteurs, etc.
    ============================================================ */
 
-function ensureExcelJSReady() {
-  if (typeof ExcelJS === 'undefined') {
-    toast('Bibliothèque Excel indisponible — vérifiez votre connexion internet et réessayez', 'err');
-    return false;
-  }
-  return true;
+async function ensureExcelJSReady() {
+  if (await chargerBibliotheque('excel')) return true;
+  toast('Bibliothèque Excel indisponible — vérifiez votre connexion internet et réessayez', 'err');
+  return false;
 }
 
 // Convertit un classeur ExcelJS en fichier .xlsx et déclenche son
@@ -77,7 +75,7 @@ async function exportSingle(type) {
   try {
   const p = getPatient();
   if (!validatePatient(p)) return;
-  if (!ensureExcelJSReady()) return;
+  if (!await ensureExcelJSReady()) return;
 
   await refreshDB();
   const db = getDB();
@@ -118,7 +116,7 @@ async function exportSingle(type) {
 
 async function exportAllExcel() {
   try {
-  if (!ensureExcelJSReady()) return;
+  if (!await ensureExcelJSReady()) return;
   toast('Récupération des données…');
   showLoading('Récupération de tous les détails…'); // ✅ v13.5
   await refreshDBFull(); // ✅ v13.5 — l'export global a besoin du détail complet
@@ -376,6 +374,7 @@ async function renderStats() {
   // Ristournes sur la période filtrée
 
   // ── Graphiques Chart.js ──────────────────────────────────────
+  avecGraphiques(() => {
   if (window._charts) { Object.values(window._charts).forEach(ch => { try { ch.destroy(); } catch(e){} }); }
   window._charts = {};
   // Donut = MÊMES couleurs que les barres « par type » (par index) : un type
@@ -404,6 +403,7 @@ async function renderStats() {
       {label:'An passé',data:lD2,borderColor:'#94a3b8',backgroundColor:'transparent',borderWidth:1.5,borderDash:[4,3],tension:.35,pointRadius:3,fill:false}
     ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{font:{size:10},boxWidth:14}}},scales:{y:{beginAtZero:true,ticks:{font:{size:10},stepSize:1}},x:{ticks:{font:{size:10}}}}}});
   }
+  });
   const el_ts=document.getElementById('kpi-total-sub'); if(el_ts){const n=Object.values(byType).reduce((a,b)=>a+b,0);el_ts.textContent=n+' analyse'+(n>1?'s':'')+' enregistrée'+(n>1?'s':'');}
   const el_ms=document.getElementById('kpi-month-sub'); if(el_ms){const n=dbPeriode.reduce((s,r)=>s+(isDossierRecord(r)?(r.resultats?._types||[]).length:1),0);el_ms.textContent=n+' analyse'+(n>1?'s':'');}
   const el_as=document.getElementById('kpi-agents-sub'); if(el_as){const n=new Set(db.map(r=>r.createdBy).filter(Boolean)).size;el_as.textContent=n+' agent'+(n>1?'s':'')+' au total';}

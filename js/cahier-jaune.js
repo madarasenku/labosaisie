@@ -372,7 +372,8 @@ function renderCahierJaune() {
     + 'Les montants négatifs sont des sorties. Chaque colonne est numérotée à part. Survolez une cellule pour en voir le détail. '
     + '☀️ = Permanence (8h–16h30) · 🌙 = Garde (16h30–8h).'
     + (_cahierEstNoir() ? '' : ' Les bilans prénatals internes y sont reportés automatiquement.')
-    + '</div>';
+    + '</div><div id="cahier-ristournes"></div>';
+  afficherRistournesCahier();   // ✅ v13.285 — js/ristournes-cahier.js
 }
 
 /**

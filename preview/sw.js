@@ -31,8 +31,8 @@
    checkForUpdate() dans index.html).
    ============================================================ */
 
-const APP_VERSION = '13.283-t1';
-const CACHE = 'cpmi-labo-PREVIEW-v249';
+const APP_VERSION = '13.286-t1';
+const CACHE = 'cpmi-labo-PREVIEW-v252';
 const v = url => url + '?v=' + APP_VERSION;
 const famille = nom => nom.replace(/[\d.]+$/, '');   // 'cpmi-labo-v222' → 'cpmi-labo-v'
 
@@ -47,6 +47,7 @@ const PRECACHE = [
   v('./css/theme.css'),
   // ✅ v13.70 — modules extraits de index.html. L'ORDRE n'a pas d'importance
   // ici (simple mise en cache) mais il est critique dans index.html.
+  v('./js/bibliotheques.js'),
   v('./js/periode-nav.js'),
   v('./js/qr-generator.js'),
   v('./js/pwa-manifest.js'),
@@ -59,6 +60,7 @@ const PRECACHE = [
   v('./js/export-excel.js'),
   v('./js/prescripteurs.js'),
   v('./js/choix-prescripteur.js'),
+  v('./js/age-sexe.js'),
   v('./js/saisie.js'),
   v('./js/completude.js'),
   v('./js/grille.js'),
@@ -79,19 +81,34 @@ const PRECACHE = [
   v('./js/enveloppes.js'),
   v('./js/coffre.js'),
   v('./js/cahier-jaune.js'),
+  v('./js/ristournes-cahier.js'),
   v('./js/archive-mois.js'),
-  v('./vendor/exceljs-4.4.0.min.js'),
-  v('./vendor/chart-4.4.1.umd.js'),
-  v('./vendor/supabase-2.39.7.umd.js'),
-  v('./vendor/jspdf-2.5.1.umd.min.js'),
-  v('./vendor/jspdf-autotable-3.8.2.min.js'),
-  v('./vendor/fonts/poppins.css'),
-  v('./vendor/fonts/plus-jakarta-sans-latin-var.woff2'),
-  v('./vendor/fonts/poppins-latin-400-normal.woff2'),
-  v('./vendor/fonts/poppins-latin-500-normal.woff2'),
-  v('./vendor/fonts/poppins-latin-600-normal.woff2'),
-  v('./vendor/fonts/poppins-latin-700-normal.woff2'),
+  './vendor/exceljs-4.4.0.min.js',
+  './vendor/chart-4.4.1.umd.js',
+  './vendor/supabase-2.39.7.umd.js',
+  './vendor/jspdf-2.5.1.umd.min.js',
+  './vendor/jspdf-autotable-3.8.2.min.js',
+  './vendor/fonts/poppins.css',
+  './vendor/fonts/plus-jakarta-sans-latin-var.woff2',
+  './vendor/fonts/poppins-latin-400-normal.woff2',
+  './vendor/fonts/poppins-latin-500-normal.woff2',
+  './vendor/fonts/poppins-latin-600-normal.woff2',
+  './vendor/fonts/poppins-latin-700-normal.woff2',
 ];
+
+/* ✅ v13.286 — Un fichier qui ne peut pas avoir changé (vendor/ : version dans le
+   nom ; ?v= : version de l'application) est recopié d'un cache déjà présent sur
+   l'appareil au lieu d'être retéléchargé. Avant, chaque mise à jour retéléchargeait
+   aussi les bibliothèques Excel, PDF et graphiques, identiques depuis des mois. */
+const estVendor = url => new URL(url, self.location.href).pathname.includes('/vendor/');
+async function mettreEnCache(cache, url) {
+  const vendor = estVendor(url);
+  if (vendor || url.includes('?v=')) {
+    const deja = await caches.match(url, { ignoreSearch: vendor });
+    if (deja && deja.ok) return cache.put(url, deja);
+  }
+  return cache.add(url);
+}
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -100,7 +117,7 @@ self.addEventListener('install', e => {
          addAll() est tout-ou-rien : un seul CDN injoignable faisait échouer
          l'ensemble, y compris index.html/login.html/caisse.html, et l'app se
          retrouvait sans aucun pré-cache hors-ligne. */
-      .then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {}))))
+      .then(c => Promise.all(PRECACHE.map(u => mettreEnCache(c, u).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -142,7 +159,7 @@ self.addEventListener('fetch', e => {
   try {
     const u = new URL(e.request.url);
     versionne = u.searchParams.has('v') || u.origin !== self.location.origin;
-    immuable = u.searchParams.has('v') && u.origin === self.location.origin;
+    immuable = (u.searchParams.has('v') || u.pathname.includes('/vendor/')) && u.origin === self.location.origin;
   } catch (err) {}
   /* ✅ v13.277 — Un fichier ?v=… ne change JAMAIS : son contenu est celui de cette
      version. On le sert donc depuis le cache dès qu'on l'a (correspondance EXACTE),

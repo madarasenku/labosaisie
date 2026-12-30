@@ -1710,14 +1710,16 @@ async function renderCaisse() {
   rows.forEach(r => { const d = jourServiceDossier(r); if (d) parJour[d] = (parJour[d] || 0) + (r.montant || 0); });
   const jours = Object.keys(parJour).sort();
   const canvas = document.getElementById('caisse-chart-jour');
+  avecGraphiques(() => {
   if (_caisseChart) { try { _caisseChart.destroy(); } catch (e) {} _caisseChart = null; }
-  if (canvas && typeof Chart !== 'undefined') {
+  if (canvas && canvas.isConnected) {
     _caisseChart = new Chart(canvas, {
       type: 'bar',
       data: { labels: jours.map(j => j.slice(5)), datasets: [{ label: 'FCFA', data: jours.map(j => parJour[j]), backgroundColor: 'rgba(21,128,61,.75)', borderColor: '#15803d', borderWidth: 1, borderRadius: 4 }] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + _fmtF(c.raw) + ' FCFA' } } }, scales: { y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: v => v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v } }, x: { ticks: { font: { size: 10 } } } } }
     });
   }
+  });
 
   // Répartition par type
   const byType = {};
@@ -1887,8 +1889,9 @@ function renderUserCaisse() {
   rows.forEach(r => { const d = jourServiceDossier(r); if (d) parJour[d] = (parJour[d] || 0) + (r.montant || 0); });
   const jours = Object.keys(parJour).sort();
   const canvas = document.getElementById('ucaisse-chart-jour');
+  avecGraphiques(() => {
   if (_uCaisseChart) { try { _uCaisseChart.destroy(); } catch (e) {} _uCaisseChart = null; }
-  if (canvas && typeof Chart !== 'undefined') {
+  if (canvas && canvas.isConnected) {
     _uCaisseChart = new Chart(canvas, {
       type: 'bar',
       data: {
@@ -1905,6 +1908,7 @@ function renderUserCaisse() {
       }
     });
   }
+  });
 
   // Répartition par type d'examen
   const byType = {};

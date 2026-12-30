@@ -47,6 +47,7 @@ const bpn = {
     ctx = app.ctx; const { page, errors } = app;
 
     // Charge le dossier en base (pour getRecordResultats / getPendingCheckedExams).
+    await page.evaluate(() => chargerBibliotheque('excel'));   // v13.286 — chargée à la demande
     await page.evaluate((d) => {
       const light = x => { const res = {}; Object.keys(x.resultats || {}).forEach(k => { if (k[0] === '_') res[k] = x.resultats[k]; }); return Object.assign({}, x, { resultats: res }); };
       _sb.rpc = async (n, pr) => {

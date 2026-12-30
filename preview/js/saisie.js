@@ -995,6 +995,7 @@ async function enregistrerFicheIdentif() {
   const p = getPatient();
   if (!validatePatient(p)) return;
   if (!validerPrescripteur()) return;     // ✅ v13.279 — prescripteur obligatoire
+  if (!await assurerAgeSexe(p)) return;   // ✅ v13.284 — âge et sexe demandés s'ils manquent
 
   // Récupérer tous les examens cochés (tous onglets confondus)
   const catalogue = getCatalogueComplet();

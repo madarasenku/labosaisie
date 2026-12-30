@@ -1213,7 +1213,7 @@ function grilleRender() {
       + '<td style="position:sticky;left:0;background:#fff;padding:6px 10px;font-weight:600;font-size:12.5px;border-right:2px solid var(--border);z-index:1">'
       + '<input type="checkbox" id="gsel_' + r.id + '" onchange="grilleSelToggle(' + r.id + ')" '
       + 'title="Terminé — inclure dans l\'enregistrement" style="width:16px;height:16px;vertical-align:middle;margin-right:7px;cursor:pointer">'
-      + nom + '<div style="font-size:10.5px;color:var(--text-muted);font-weight:500">N° ' + dn + (sx ? ' · ' + sx : '')
+      + nom + '<div style="font-size:10.5px;color:var(--text-muted);font-weight:500">N° ' + dn + (sx ? ' · ' + sx : '') + grilleAgeSexeHtml(r)
       + ' · <span style="color:#b26a00">' + reste + ' à saisir</span></div></td>' + tds + '</tr>';
   }).join('');
 
