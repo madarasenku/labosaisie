@@ -6,14 +6,19 @@
 //      rechargement de la page ne relance donc rien.
 //    • Un vœu ne revient pas avant que tous les autres soient passés
 //      (paquets mélangés, par compte, gardés sur l'appareil).
-//    • Se ferme d'un appui, avec Échap, ou seul après 14 secondes ;
-//      les dossiers se chargent derrière pendant ce temps.
+//    • ✅ v13.288 — S'affiche dès le début de la page et RESTE jusqu'à la fin du
+//      chargement (page complète + liste des dossiers) : l'utilisateur ne voit
+//      jamais l'application à moitié chargée. Ensuite : un appui, Échap, ou seul
+//      (14 secondes d'affichage au moins). Au bout de 30 secondes sans fin de
+//      chargement, le bouton se libère : personne ne reste bloqué.
+//    • Chargé en premier dans <body> (index.html, soignant.html).
 //  Purement visuel. Après le 10 janvier, le fichier ne fait plus rien et
 //  peut être retiré.
 // ════════════════════════════════════════════════════════════════════
 (function () {
   const DEBUT = '2026-12-31', FIN = '2027-01-10', ANNEE = 2027;
-  const REPERE = 'labo_voeux_connexion', PAQUETS = 'labo_voeux_paquets', DUREE = 14000;
+  const REPERE = 'labo_voeux_connexion', PAQUETS = 'labo_voeux_paquets';
+  const DUREE = 14000, APRES = 2500, LIMITE = 30000;   // affichage minimal, délai après chargement, attente maximale
 
   // Trois familles : à chaque connexion, un vœu de chacune.
   const VOEUX = [
@@ -117,10 +122,16 @@
 #voeux li:nth-child(1){animation-delay:.7s}#voeux li:nth-child(2){animation-delay:1.7s}#voeux li:nth-child(3){animation-delay:2.7s}
 #voeux button{font:inherit;font-size:16px;font-weight:700;min-height:48px;padding:12px 28px;border:0;border-radius:12px;
   background:#ffd76a;color:#0b2545;cursor:pointer}
+#voeux button[aria-disabled=true]{background:rgba(255,215,106,.12);color:#ffe7a6;box-shadow:inset 0 0 0 1.5px rgba(255,215,106,.55);cursor:progress}
+#voeux button[aria-disabled=true]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:-2px;
+  border:2px solid rgba(255,215,106,.35);border-top-color:#ffd76a;border-radius:50%;animation:voeux-tour .8s linear infinite}
+#voeux .vx-lent{margin:14px 0 0;font-size:14px;color:#cfe3f7;min-height:20px}
+#voeux.attend{cursor:progress}
 #voeux button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes voeux-in{from{opacity:0}}
+@keyframes voeux-tour{to{transform:rotate(360deg)}}
 @keyframes voeux-li{from{opacity:0;transform:translateY(10px)}}
-@media (prefers-reduced-motion:reduce){#voeux,#voeux li{animation:none}}
+@media (prefers-reduced-motion:reduce){#voeux,#voeux li,#voeux button::before{animation:none!important}}
 @media print{#voeux{display:none!important}}`;
 
   // Feu d'artifice sur canevas : nombre d'étincelles plafonné pour les petits téléphones.
@@ -175,49 +186,77 @@
     return () => { cancelAnimationFrame(id); window.removeEventListener('resize', taille); };
   }
 
-  function afficher(nom) {
+  // Fin du chargement : page entière, puis première lecture de la liste
+  // (repère posé par refreshDB, ou par charger() dans soignant.html).
+  function charge() {
+    if (document.readyState !== 'complete' || !window.__listeChargee) return false;
+    const att = document.getElementById('loading-overlay');
+    return !(att && att.classList.contains('active'));
+  }
+
+  function afficher(nom, attente) {
     if (document.getElementById('voeux')) return;
     const st = document.createElement('style'); st.textContent = STYLE;
     const d = document.createElement('div');
     d.id = 'voeux'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'voeux-titre');
     d.innerHTML = '<canvas aria-hidden="true"></canvas><div class="vx-carte"><p class="vx-nom"></p><h2 id="voeux-titre">Bonne année ' + ANNEE
-      + '</h2><ul></ul><button type="button">Merci, je commence</button></div>';
+      + '</h2><ul></ul><button type="button" aria-disabled="true"></button><p class="vx-lent" role="status"></p></div>';
     d.querySelector('.vx-nom').textContent = nom ? nom + ', nous vous souhaitons une' : 'Nous vous souhaitons une';
     tirer(nom || '?').forEach(v => { const li = document.createElement('li'); li.textContent = v; d.querySelector('ul').appendChild(li); });
+    d.className = 'attend';
     d.appendChild(st);
     const focusAvant = document.activeElement;
     document.body.appendChild(d);
-    const bouton = d.querySelector('button');
+    const bouton = d.querySelector('button'), lent = d.querySelector('.vx-lent');
+    bouton.textContent = attente;
     bouton.focus({ preventScroll: true });
     const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const arreter = calme ? () => {} : feuDArtifice(d.querySelector('canvas'));
-    let fini = false;
+    const debut = performance.now();
+    let fini = false, libre = false, minuterie = null;
+    const liberer = (texte) => {
+      libre = true; d.classList.remove('attend');
+      bouton.setAttribute('aria-disabled', 'false'); bouton.textContent = texte;
+      bouton.focus({ preventScroll: true });
+    };
+    const guet = setInterval(() => {
+      const passe = performance.now() - debut;
+      // Un fichier de l'application manque : son message (« recharger ») passe avant les vœux.
+      if (document.getElementById('chargement-incomplet')) return fermer();
+      if (charge()) {
+        clearInterval(guet); lent.textContent = '';
+        liberer('Merci, je commence');
+        minuterie = setTimeout(fermer, Math.max(DUREE - passe, APRES));
+      } else if (!libre && passe > LIMITE) {
+        lent.textContent = 'Connexion lente : le chargement continue.';
+        liberer('Continuer sans attendre');
+      }
+    }, 200);
     const fermer = () => {
       if (fini) return; fini = true;
-      clearTimeout(minuterie); document.removeEventListener('keydown', touche, true);
+      clearInterval(guet); clearTimeout(minuterie); document.removeEventListener('keydown', touche, true);
       try { sessionStorage.removeItem(REPERE); } catch (e) {}
       arreter(); d.classList.add('part'); setTimeout(() => d.remove(), 320);
       try { if (focusAvant && focusAvant !== document.body) focusAvant.focus({ preventScroll: true }); } catch (e) {}
     };
     const touche = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (libre) fermer(); }
       else if (e.key === 'Tab') { e.preventDefault(); bouton.focus(); }   // seul élément actif de l'écran
     };
-    const minuterie = setTimeout(fermer, DUREE);
     document.addEventListener('keydown', touche, true);
-    d.addEventListener('click', fermer);
+    d.addEventListener('click', () => { if (libre) fermer(); });
   }
 
   function demarrer() {
     try {
       if (!dansLaPeriode()) { localStorage.removeItem(PAQUETS); sessionStorage.removeItem(REPERE); return; }
-      if (sessionStorage.getItem(REPERE) !== '1') return;
+      if (sessionStorage.getItem(REPERE) !== '1' || /[?&]share=/.test(location.search)) return;
       const s = JSON.parse(localStorage.getItem('labo_session_user') || 'null');
-      if (!s || !s.token) return;
-      afficher(String(s.username || ''));
+      if (!s || !s.token || !(s.expiresAt > Date.now())) return;
+      afficher(String(s.username || ''), s.role === 'prescripteur' ? 'Chargement de vos résultats…' : 'Chargement des dossiers…');
     } catch (e) { /* décor : jamais bloquant */ }
   }
   window.__voeux = { VOEUX, dansLaPeriode, tirer };   // pour les essais
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
-  else demarrer();
+  if (document.body) demarrer();                       // chargé en tête de <body> : affiché tout de suite
+  else document.addEventListener('DOMContentLoaded', demarrer);
 })();

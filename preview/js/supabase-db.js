@@ -412,7 +412,10 @@ let _refreshEnCours = null, _refreshSuivant = null;
 function refreshDB(force) {
   if (!force && _dbCache.length) return Promise.resolve(_dbCache);
   const lancer = f => {
-    const p = _refreshDBUneFois(f).finally(() => { if (_refreshEnCours === p) _refreshEnCours = null; });
+    const p = _refreshDBUneFois(f).finally(() => {
+      if (_refreshEnCours === p) _refreshEnCours = null;
+      window.__listeChargee = true;       // ✅ v13.288 — première lecture terminée (js/voeux.js)
+    });
     _refreshEnCours = p;
     return p;
   };

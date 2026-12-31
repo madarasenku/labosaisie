@@ -166,6 +166,8 @@
 </style>
 </head>
 <body>
+<!-- ✅ v13.288 — En premier : les vœux couvrent l'écran pendant tout le chargement. -->
+<script src="./js/voeux.js?v=13.288-t1"></script>
 
 <header>
   <span class="logo" aria-hidden="true">
@@ -379,10 +381,9 @@ document.addEventListener('DOMContentLoaded', () => {
     versLogin();
   });
 
-  charger();
+  charger().finally(() => { window.__listeChargee = true; });   // fin du chargement (js/voeux.js)
 });
 </script>
-<script src="./js/voeux.js?v=13.287-t1"></script>
 <div id="preview-test-banner" style="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;text-align:center;font:700 12px/1.6 system-ui;padding:3px 6px">⚠️ VERSION DE TEST · données isolées · ne pas utiliser pour la production</div>
 </body>
 </html>
