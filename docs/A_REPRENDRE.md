@@ -10,12 +10,17 @@ Points mis en attente le 27/10/2026, à la demande de l'administrateur.
       pas 1 000. Copie sur clé USB / Drive. Supprimer le fichier du 19/10 (incomplet : 1 000 fiches).
 - [ ] Tester le site démo `…/demo/` avec le compte `demo`.
 
+## Après le 10 janvier 2027
+
+- [ ] Retirer `js/voeux.js` (v13.287, vœux de bonne année) : le fichier s'arrête seul le 10/01 au soir,
+      il ne sert plus ensuite (index.html, soignant.html, sw.js, repère dans login.html, tests/voeux.test.js).
+
 ## Sites des laboratoires clients
 
 - [ ] Régénérer le SQL d'installation des bases clientes : celui de la v13.266 n'a pas
       les fonctions de la v13.268–269 (archive notée, suppression d'un mois archivé)
       ni la règle corrigée de la journée de service (jour_dossier, v13.271).
-- [ ] Reporter la v13.286 (démarrage plus rapide : fichiers téléchargés ensemble, Excel/PDF/graphiques à la demande,
+- [ ] Reporter la v13.287 (vœux de bonne année à la connexion jusqu'au 10/01/2027, js/voeux.js — inutile après cette date), la v13.286 (démarrage plus rapide : fichiers téléchargés ensemble, Excel/PDF/graphiques à la demande,
       liste demandée d'avance, nouveau fichier js/bibliotheques.js — aucun SQL), la v13.285 (ristournes calculées sous le second cahier ; SQL « LaboSaisie-v13.285-ristournes.sql »),
       la v13.284 (âge et sexe demandés ; SQL « LaboSaisie-v13.284-age-sexe.sql »),
       la v13.283 (recherche du prescripteur en tapant quelques lettres ; le lien suit le nom modifié — aucun SQL),

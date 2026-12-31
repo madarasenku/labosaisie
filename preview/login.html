@@ -937,6 +937,8 @@ async function doLogin() {
         expiresAt: Date.now() + SESSION_DURATION_MS
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      // ✅ v13.287 — Nouvelle connexion : vœux de bonne année à l'ouverture (js/voeux.js).
+      try { sessionStorage.setItem('labo_voeux_connexion', '1'); } catch (e) {}
       btn.innerHTML = '<span class="btn-accent"></span>✅ Connexion réussie…';
       window.location.replace(pageDAccueil(row.role));
 
