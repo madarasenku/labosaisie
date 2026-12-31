@@ -17,6 +17,8 @@ const URL_ = p => `http://127.0.0.1:${PORT}${BASE}${p}`;
     body: JSON.stringify([{ id: 2, username: 'agent1', role, token: 'jeton-de-test', status: 'ok' }]) }));
   const ouvert = () => page.evaluate(() => !!document.getElementById('voeux'));
   const lus = () => page.evaluate(() => [...document.querySelectorAll('#voeux li')].map(x => x.textContent));
+  // Le bouton ne se libère qu'à la fin du chargement, plus longue sur une machine chargée.
+  const libre = () => page.waitForSelector('#voeux button[aria-disabled=false]', { timeout: 20000 }).catch(() => {});
   // Vraie connexion : page de connexion, identifiant, mot de passe, bouton.
   const connecter = async (jour, page_ = 'index.html') => {
     await page.clock.setFixedTime(new Date(jour));
@@ -38,8 +40,9 @@ const URL_ = p => `http://127.0.0.1:${PORT}${BASE}${p}`;
   r.check('le feu d\'artifice est dessiné', await page.evaluate(() => {
     const c = document.querySelector('#voeux canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++; return n > 50; }), true);
+  await libre();
   r.check('les dossiers se chargent derrière', await page.evaluate(() => _dbCache.length > 0), true);
-  await page.click('#voeux button'); await page.waitForTimeout(500);
+  await libre(); await page.click('#voeux button'); await page.waitForTimeout(500);
   r.check('fermé d\'un appui', await ouvert(), false);
   await page.reload(); await page.waitForTimeout(600);
   r.check('recharger la page ne relance rien', await ouvert(), false);
@@ -48,7 +51,7 @@ const URL_ = p => `http://127.0.0.1:${PORT}${BASE}${p}`;
   await connecter('2027-01-04T08:30:00Z');
   const seconds = await lus();
   r.check('aucun vœu répété', seconds.filter(v => premiers.includes(v)).length, 0);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  await libre(); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   r.check('fermé avec Échap', await ouvert(), false);
   r.check('16 connexions de suite : 48 vœux différents', await page.evaluate(() => {
     const vus = new Set(); for (let i = 0; i < 16; i++) __voeux.tirer('essai').forEach(v => vus.add(v)); return vus.size; }), 48);
@@ -73,7 +76,7 @@ const URL_ = p => `http://127.0.0.1:${PORT}${BASE}${p}`;
     await page.waitForTimeout(2500);
     r.check('ni appui, ni Échap, ni Entrée ne ferme', await bouton(), 'Chargement des dossiers…/true');
     laisser();
-    await page.waitForFunction(() => _dbCache.length > 0); await page.waitForTimeout(700);
+    await libre();
     r.check('dossiers arrivés : bouton libéré', await bouton(), 'Merci, je commence/false');
     await page.waitForTimeout(5000);
     r.check('les vœux restent lisibles', await ouvert(), true);
@@ -100,7 +103,7 @@ const URL_ = p => `http://127.0.0.1:${PORT}${BASE}${p}`;
   r.section('Tous les comptes finissent par entrer');
   for (const x of ['admin', 'caissier', 'spectateur', 'responsable', 'agent']) {
     role = x;
-    await connecter('2027-01-06T10:30:00Z'); await page.waitForTimeout(1500);
+    await connecter('2027-01-06T10:30:00Z'); await libre();
     r.check(x + ' : bouton libéré', await page.textContent('#voeux button'), 'Merci, je commence');
   }
   await page.evaluate(() => sessionStorage.removeItem('labo_voeux_connexion'));
@@ -118,7 +121,7 @@ const URL_ = p => `http://127.0.0.1:${PORT}${BASE}${p}`;
   role = 'prescripteur';
   await connecter('2027-01-06T08:30:00Z', 'soignant.html');
   r.check('vœux affichés aussi', await ouvert(), true);
-  await page.waitForTimeout(600);
+  await libre();
   r.check('bouton libéré après ses résultats', await page.textContent('#voeux button'), 'Merci, je commence');
 
   r.section('Mouvements réduits (réglage de l\'appareil)');
