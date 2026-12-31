@@ -166,6 +166,8 @@
 </style>
 </head>
 <body>
+<!-- ✅ v13.288 — En premier : les vœux couvrent l'écran pendant tout le chargement. -->
+<script src="./js/voeux.js?v=13.288"></script>
 
 <header>
   <span class="logo" aria-hidden="true">
@@ -379,9 +381,8 @@ document.addEventListener('DOMContentLoaded', () => {
     versLogin();
   });
 
-  charger();
+  charger().finally(() => { window.__listeChargee = true; });   // fin du chargement (js/voeux.js)
 });
 </script>
-<script src="./js/voeux.js?v=13.287"></script>
 </body>
 </html>
