@@ -371,7 +371,9 @@ function renderCahierJaune() {
     + '<div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">'
     + 'Les montants négatifs sont des sorties. Chaque colonne est numérotée à part. Survolez une cellule pour en voir le détail. '
     + '☀️ = Permanence (8h–16h30) · 🌙 = Garde (16h30–8h).'
-    + (_cahierEstNoir() ? '' : ' Les bilans prénatals internes y sont reportés automatiquement.')
+    + (_cahierEstNoir()
+        ? (ecritures.some(e => e.origine === 'electro_bpn') ? ' « ELECTRO BPN » : électrophorèse retirée automatiquement pour chaque bilan prénatal porté.' : '')
+        : ' Les bilans prénatals internes y sont reportés automatiquement.')
     + '</div><div id="cahier-ristournes"></div>';
   afficherRistournesCahier();   // ✅ v13.285 — js/ristournes-cahier.js
 }
@@ -389,6 +391,7 @@ async function ouvrirSaisieCahier(jour, idEcriture) {
     ? (_cahierData?.ecritures || []).find(e => e.id === idEcriture)
     : null;
   const auto = existante && existante.origine === 'bpn_interne';
+  const electro = existante && existante.origine === 'electro_bpn';   // v13.289 — posée par le serveur
 
   const old = document.getElementById('cahier-modal');
   if (old) old.remove();
@@ -405,6 +408,10 @@ async function ouvrirSaisieCahier(jour, idEcriture) {
               + 'padding:8px 10px;font-size:12px;margin-bottom:10px">'
               + 'Écriture reportée automatiquement depuis un bilan prénatal. La corriger ici '
               + 'ne change pas le montant du dossier.</div>' : '')
+    + (electro ? '<div style="background:#fffbeb;border:1px solid #fbbf24;border-radius:6px;'
+              + 'padding:8px 10px;font-size:12px;margin-bottom:10px">'
+              + 'Électrophorèse retirée automatiquement avec le bilan prénatal du même dossier. '
+              + 'Supprimer le bilan de ce cahier la retire aussi.</div>' : '')
     + '<label style="font-size:12px;font-weight:600">Colonne</label>'
     + '<select id="cj-colonne" style="width:100%;margin-bottom:10px" onchange="_cjMajModaleColonne()">'
     + colonnes.map(c => '<option value="' + c.id + '"'
