@@ -447,6 +447,7 @@ function getPatient() {
       return isFinite(p) && p > 0 ? p : '';   // jsonb, persistant (aucune migration)
     })(),
     medecin:      document.getElementById('p_medecin').value.trim().toUpperCase(),
+    ...(typeof estVenuSeul === 'function' && estVenuSeul() ? { venu_seul: true } : {}),   // ✅ v13.291
     service:      document.getElementById('p_service').value,
     clinique:     document.getElementById('p_clinique').value.trim(),
     share_token:  _shareTokenCurrent,

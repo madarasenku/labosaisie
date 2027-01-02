@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════
 //  v13.285 — Ristournes calculées par le serveur, affichées sous le second
 //  cahier ; « Noter » les ajoute dans Sous traitance, une seule fois.
-//  v13.289 : même calcul sous le premier (prescripteurs du centre, hors BPN).
+//  v13.289 : même calcul sous le premier (hors BPN ; v13.290 : tous les prescripteurs).
 //  (Taux et noms de test : le vrai taux n'est pas dans le dépôt.)
 // ════════════════════════════════════════════════════════════════════
 const fs = require('fs'); const path = require('path');
@@ -34,10 +34,10 @@ const L = (cle, nom, nb, base, ristourne, notee) => ({ cle, nom, nb, base, risto
     r.section('Affichage');
     await montrer([L('p1', 'SFDE ALPHA', 2, 9500, 1188, 1188), L('p2', 'IDE BETA', 1, 4000, 500, 0), L('nDR <GAMMA>', 'DR <GAMMA>', 1, 8000, 1000, 0)], '2026-12');
     let t = await texte(page);
-    r.check('taux et date viennent de la base', /12,5 % du prix, à partir du 01\/12\/2026/.test(t), true);
+    r.check('taux et date viennent de la base', /12,5 % du prix, hors bilans prénatals, à partir du 01\/12\/2026/.test(t), true);
     r.check('un prescripteur par ligne, nom échappé', /IDE BETA/.test(t) && /DR <GAMMA>/.test(t) && /SFDE ALPHA/.test(t), true);
     r.check('déjà notée : plus de bouton', (await page.evaluate(() => [...document.querySelectorAll('#cahier-ristournes tbody tr')].map(x => (x.querySelector('button') ? 'N' : 'ok') + ':' + x.cells[0].innerText).join(' | '))), 'N:DR <GAMMA> | N:IDE BETA | ok:SFDE ALPHA');
-    r.check('ce qui n’est pas compté est dit', /2 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans nom/.test(t), true);
+    r.check('ce qui n’est pas compté est dit', /2 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans prescripteur/.test(t), true);
     r.section('Noter');
     await page.locator('#cahier-ristournes tbody tr', { hasText: 'IDE BETA' }).locator('button').evaluate(b => b.click()); await page.waitForTimeout(150);
     r.check('un prescripteur', await appels(page), '2026-12:p2');
@@ -49,19 +49,19 @@ const L = (cle, nom, nb, base, ristourne, notee) => ({ cle, nom, nb, base, risto
     r.check('25,5 accepté dès aujourd’hui ; 150, texte et annulation refusés', taux, '25.5 true');
     await montrer([], '2026-11'); r.check('mois d’avant la règle : rien', (await texte(page)).trim() || 'vide', 'vide');
 
-    r.section('v13.289 — Premier cahier : prescripteurs du centre, hors BPN');
+    r.section('v13.290 — Premier cahier : tous les prescripteurs, hors BPN');
     const jaune = async (lignes, mois) => { await page.evaluate(async ({ lignes, mois }) => { _cahierActif = 'jaune'; __appels = [];
       __jaune = lignes && { regles: [{ depuis: '2026-12-01', taux: 12.5 }], bpn: 4, hors_centre: 3, lignes }; await chargerCahierJaune(mois); }, { lignes, mois }); await page.waitForTimeout(80); };
     await jaune(null, '2026-12');
     r.check('base pas encore à jour : rien, sans erreur', (await texte(page)).trim() || 'vide', 'vide');
-    await jaune([L('p7', 'IDE DELTA', 2, 10000, 1250, 0), L('p8', 'SFDE OMEGA', 1, 4000, 500, 500)], '2026-12');
+    await jaune([L('p7', 'IDE DELTA', 2, 10000, 1250, 0), L('p8', 'SFDE OMEGA', 1, 4000, 500, 500), L('nSFDE DEHORS', 'SFDE DEHORS', 1, 2000, 250, 0)], '2026-12');
     t = await texte(page);
     r.check('demande le calcul du premier cahier, pas du second', await page.evaluate(() => __appels.map(x => x[0]).filter(x => /^ristournes/.test(x)).join()), 'ristournes_cahier_jaune');
-    r.check('titre : du centre, hors bilans prénatals', /prescripteurs du centre/.test(t) && /hors bilans prénatals/.test(t), true);
+    r.check('titre : plus de limite au centre, hors bilans prénatals', /Ristournes des prescripteurs/i.test(t) && !/du centre/.test(t) && /hors bilans prénatals/.test(t), true);
     r.check('montant calculé affiché', /IDE DELTA/.test(t) && /Noter 1.250/.test(t), true);
-    r.check('ce qui n’est pas compté est dit', /4 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans prescripteur du centre/.test(t), true);
+    r.check('ce qui n’est pas compté est dit', /4 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans prescripteur \(venus d.eux-mêmes/.test(t), true);
     await page.evaluate(() => { __appels = []; __oui = true; return noterRistourne(-1); });
-    r.check('noter : dans le premier cahier', await page.evaluate(() => __appels.filter(x => /^noter/.test(x[0])).map(x => x[0] + ':' + x[1].p_cle).join()), 'noter_ristournes_jaune:p7');
+    r.check('noter : dans le premier cahier', await page.evaluate(() => __appels.filter(x => /^noter/.test(x[0])).map(x => x[0] + ':' + x[1].p_cle).join()), 'noter_ristournes_jaune:p7,noter_ristournes_jaune:nSFDE DEHORS');
     await jaune([], '2026-12'); r.check('aucun dossier : dit simplement', /Aucun dossier hors BPN/.test(await texte(page)), true);
     r.section('v13.289 — Second cahier : électrophorèse des BPN');
     await page.evaluate(async () => { _cahierActif = 'noir'; __ecr = [{ id: 1, jour: '2026-12-31', colonne_id: 1, montant: 20000, explication: 'TEST (0001-1226)', origine: 'manuelle' },

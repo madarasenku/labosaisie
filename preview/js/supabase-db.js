@@ -2296,6 +2296,7 @@ async function editRecord(id, typeOverride) {
   setVal('p_dossier', p.dossier); setVal('p_date', p.date); setVal('p_nom', p.nom);
   setVal('p_age', p.age);         setVal('p_sexe', p.sexe); setVal('p_medecin', p.medecin);
   setVal('p_service', p.service); setVal('p_clinique', p.clinique);
+  marquerVenuSeul(p.venu_seul);
   if (p.sexe || p.age) updateAllRefs();
   const prescEl = document.getElementById('p_prescripteur_id');
   if (prescEl && record.prescripteur_id) prescEl.value = record.prescripteur_id;
@@ -2398,6 +2399,7 @@ async function fillAllResults(id) {
   setVal('p_dossier', p.dossier); setVal('p_date', p.date); setVal('p_nom', p.nom);
   setVal('p_age', p.age); setVal('p_sexe', p.sexe); setVal('p_medecin', p.medecin);
   setVal('p_service', p.service); setVal('p_clinique', p.clinique);
+  marquerVenuSeul(p.venu_seul);
   setVal('p_poids', p.poids != null ? p.poids : '');
   if (p.sexe || p.age) updateAllRefs();
   const prescEl = document.getElementById('p_prescripteur_id');
@@ -2777,6 +2779,7 @@ async function editFicheIdentif(id) {
     const el = document.getElementById('p_' + k);
     if (el) el.value = p[k] || '';
   });
+  marquerVenuSeul(p.venu_seul);              // ✅ v13.291 — avant onPrescripteurChange
 
   // Téléphone — fiche saisie + modale édition
   const telSaisie = document.getElementById('p_telephone');

@@ -1,8 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════
    LaboSaisie CPMI — ristournes-cahier.js
    ✅ v13.285 — Ristournes calculées sous le tableau du second cahier.
-   ✅ v13.289 — Et sous le premier : dossiers hors BPN des prescripteurs DU
-   CENTRE seulement (structure CPMI / Maternité). Même taux pour les deux.
+   ✅ v13.289 — Et sous le premier, hors BPN. Même taux pour les deux.
+   ✅ v13.290 — TOUS les prescripteurs nommés, du centre ou d'ailleurs, dans
+   les deux cahiers (avant : ceux du centre seulement dans le premier).
    Chargé en script classique (portée globale), comme les autres modules.
 
    • Le TAUX et les règles vivent sur la base (labo_ristourne_regles), jamais
@@ -30,7 +31,7 @@ async function afficherRistournesCahier() {
   const d = rep && !rep.delai && !rep.error ? rep.data : null;
   if (!d || d.erreur || !Array.isArray(d.lignes)) { _ristCahier = null; z.innerHTML = ''; return; }
   _ristCahier = d;
-  z.innerHTML = _ristHtml(d, mois, cahier === 'jaune');
+  z.innerHTML = _ristHtml(d, mois);
 }
 
 function _ristTaux(d, mois) {
@@ -39,7 +40,7 @@ function _ristTaux(d, mois) {
   return r ? { taux: Number(r.taux), depuis: String(r.depuis).slice(0, 10) } : null;
 }
 
-function _ristHtml(d, mois, jaune) {
+function _ristHtml(d, mois) {
   const t = _ristTaux(d, mois);
   if (!t) return '';
   const jour = new Date(t.depuis + 'T12:00:00').toLocaleDateString('fr-FR');
@@ -56,19 +57,20 @@ function _ristHtml(d, mois, jaune) {
   }).join('');
   const notes = [];
   if (Number(d.bpn)) notes.push(Number(d.bpn) + ' bilan(s) prénatal(aux) sans ristourne');
-  if (Number(d.sans_nom)) notes.push(Number(d.sans_nom) + ' dossier(s) sans nom de prescripteur');
-  if (Number(d.hors_centre)) notes.push(Number(d.hors_centre) + ' dossier(s) sans prescripteur du centre, non compté(s)');
+  // Le premier cahier nomme ce compteur « hors_centre » (v13.289) ; c'est la même chose.
+  const sansNom = Number(d.sans_nom) || Number(d.hors_centre) || 0;
+  if (sansNom) notes.push(sansNom + ' dossier(s) sans prescripteur (venus d\'eux-mêmes ou sans nom)');
   return '<div style="margin-top:18px;border-top:2px solid var(--border);padding-top:14px">'
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'
-    + '<div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:15px">Ristournes des prescripteurs' + (jaune ? ' du centre' : '') + '</div>'
-    + '<div style="font-size:12px;color:var(--text-muted)">' + String(t.taux).replace('.', ',') + ' % du prix' + (jaune ? ', hors bilans prénatals' : '') + ', à partir du ' + jour + '</div></div>'
+    + '<div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:15px">Ristournes des prescripteurs</div>'
+    + '<div style="font-size:12px;color:var(--text-muted)">' + String(t.taux).replace('.', ',') + ' % du prix, hors bilans prénatals, à partir du ' + jour + '</div></div>'
     + '<button class="btn btn-outline" style="padding:6px 12px;font-size:12px" onclick="changerTauxRistourne()">Changer le taux</button>'
     + (reste > 0 ? '<button class="btn btn-primary" style="padding:6px 12px;font-size:12px" onclick="noterRistourne(-1)">Tout noter (' + _cjFcfa(reste) + ')</button>' : '') + '</div>'
     + (d.lignes.length
       ? '<div class="table-wrap"><table style="width:100%;font-size:12.5px;border-collapse:collapse"><thead><tr>'
         + ['Prescripteur', 'Dossiers', 'Total', 'Ristourne', 'Sous traitance'].map((h, i) => '<th style="padding:7px 8px;text-align:' + (i ? 'right' : 'left') + '">' + h + '</th>').join('') + '</tr></thead><tbody>' + lignes + '</tbody>'
         + '<tfoot><tr style="font-weight:800"><td style="' + td + '">Total</td><td></td><td></td><td style="' + dr + '">' + _cjFcfa(total) + '</td><td></td></tr></tfoot></table></div>'
-      : '<p style="font-size:12.5px;color:var(--text-muted);margin:6px 0">' + (jaune ? 'Aucun dossier hors BPN d\'un prescripteur du centre depuis cette date.' : 'Aucun dossier porté depuis cette date.') + '</p>')
+      : '<p style="font-size:12.5px;color:var(--text-muted);margin:6px 0">Aucun dossier hors BPN porté depuis cette date.</p>')
     + '<div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">Calculées sur les dossiers portés dans ce cahier. '
     + (notes.length ? notes.join(' · ') + '. ' : '') + '« Noter » les ajoute dans Sous traitance, au jour du dossier.</div></div>';
 }

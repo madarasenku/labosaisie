@@ -1284,6 +1284,10 @@ async function savePatientEdit(id) {
     telephone: (document.getElementById('ep_telephone')?.value|| '').trim(),
   };
 
+  // ✅ v13.291 — « Venu de lui-même » : gardé tant que le nom reste EXTERNE.
+  const seul = updatedPatient.medecin === 'EXTERNE' && (record.patient?.venu_seul || document.getElementById('ep_medecin')?.dataset.seul === '1');
+  if (seul) updatedPatient.venu_seul = true; else delete updatedPatient.venu_seul;
+
   // Griser le bouton d'enregistrement pendant la sauvegarde
   const saveBtn = document.querySelector('#edit-patient-modal-bd button[onclick*="savePatientEdit"]');
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Enregistrement…'; }
