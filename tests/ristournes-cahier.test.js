@@ -37,7 +37,7 @@ const L = (cle, nom, nb, base, ristourne, notee) => ({ cle, nom, nb, base, risto
     r.check('taux et date viennent de la base', /12,5 % du prix, hors bilans prénatals, à partir du 01\/12\/2026/.test(t), true);
     r.check('un prescripteur par ligne, nom échappé', /IDE BETA/.test(t) && /DR <GAMMA>/.test(t) && /SFDE ALPHA/.test(t), true);
     r.check('déjà notée : plus de bouton', (await page.evaluate(() => [...document.querySelectorAll('#cahier-ristournes tbody tr')].map(x => (x.querySelector('button') ? 'N' : 'ok') + ':' + x.cells[0].innerText).join(' | '))), 'N:DR <GAMMA> | N:IDE BETA | ok:SFDE ALPHA');
-    r.check('ce qui n’est pas compté est dit', /2 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans nom/.test(t), true);
+    r.check('ce qui n’est pas compté est dit', /2 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans prescripteur/.test(t), true);
     r.section('Noter');
     await page.locator('#cahier-ristournes tbody tr', { hasText: 'IDE BETA' }).locator('button').evaluate(b => b.click()); await page.waitForTimeout(150);
     r.check('un prescripteur', await appels(page), '2026-12:p2');
@@ -59,7 +59,7 @@ const L = (cle, nom, nb, base, ristourne, notee) => ({ cle, nom, nb, base, risto
     r.check('demande le calcul du premier cahier, pas du second', await page.evaluate(() => __appels.map(x => x[0]).filter(x => /^ristournes/.test(x)).join()), 'ristournes_cahier_jaune');
     r.check('titre : plus de limite au centre, hors bilans prénatals', /Ristournes des prescripteurs/i.test(t) && !/du centre/.test(t) && /hors bilans prénatals/.test(t), true);
     r.check('montant calculé affiché', /IDE DELTA/.test(t) && /Noter 1.250/.test(t), true);
-    r.check('ce qui n’est pas compté est dit', /4 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans nom de prescripteur/.test(t), true);
+    r.check('ce qui n’est pas compté est dit', /4 bilan\(s\) prénatal/.test(t) && /3 dossier\(s\) sans prescripteur \(venus d.eux-mêmes/.test(t), true);
     await page.evaluate(() => { __appels = []; __oui = true; return noterRistourne(-1); });
     r.check('noter : dans le premier cahier', await page.evaluate(() => __appels.filter(x => /^noter/.test(x[0])).map(x => x[0] + ':' + x[1].p_cle).join()), 'noter_ristournes_jaune:p7,noter_ristournes_jaune:nSFDE DEHORS');
     await jaune([], '2026-12'); r.check('aucun dossier : dit simplement', /Aucun dossier hors BPN/.test(await texte(page)), true);

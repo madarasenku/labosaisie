@@ -59,7 +59,7 @@ function _ristHtml(d, mois) {
   if (Number(d.bpn)) notes.push(Number(d.bpn) + ' bilan(s) prénatal(aux) sans ristourne');
   // Le premier cahier nomme ce compteur « hors_centre » (v13.289) ; c'est la même chose.
   const sansNom = Number(d.sans_nom) || Number(d.hors_centre) || 0;
-  if (sansNom) notes.push(sansNom + ' dossier(s) sans nom de prescripteur');
+  if (sansNom) notes.push(sansNom + ' dossier(s) sans prescripteur (venus d\'eux-mêmes ou sans nom)');
   return '<div style="margin-top:18px;border-top:2px solid var(--border);padding-top:14px">'
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'
     + '<div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:15px">Ristournes des prescripteurs</div>'

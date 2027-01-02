@@ -45,6 +45,44 @@ const LISTE = [P(1, 'DR DJEREKE', 'MEDECIN', 'EPHD'), P(56, 'EXTERNE', '', ''), 
     await page.evaluate(() => rechercherPrescripteurFiche()); await page.keyboard.press('Escape');
     r.check('Échap : rien ne change', await etat(), '56|SFDE KOULIBALY|0');
 
+    r.section('v13.291 — Patient venu de lui-même');
+    const patient = () => page.evaluate(() => { const p = getPatient(); return p.medecin + '/' + (p.venu_seul === true); });
+    await page.evaluate(() => rechercherPrescripteurFiche());
+    r.check('bouton visible sans rien taper', await page.locator('#cp-lui-meme').isVisible(), true);
+    await page.click('#cp-lui-meme');
+    r.check('un seul appui : EXTERNE sur le bulletin', await etat(), '56|EXTERNE|0');
+    r.check('… et la fiche est acceptée', await page.evaluate(() => validerPrescripteur()), true);
+    r.check('le dossier retient qu’il est venu seul', await patient(), 'EXTERNE/true');
+    await page.evaluate(() => { document.getElementById('p_medecin').value = ''; document.getElementById('p_medecin').dispatchEvent(new Event('input', { bubbles: true })); });
+    r.check('nom effacé à la main : de nouveau obligatoire', await page.evaluate(() => validerPrescripteur()), false);
+    await page.fill('#p_medecin', 'EXTERNE');
+    r.check('« EXTERNE » tapé à la main : toujours refusé', await page.evaluate(() => validerPrescripteur()), false);
+    await page.evaluate(() => rechercherPrescripteurFiche()); await page.click('#cp-lui-meme');
+    await page.evaluate(() => rechercherPrescripteurFiche());
+    await page.fill('#cp-recherche', 'zeh'); await page.keyboard.press('Enter');
+    r.check('on peut revenir à un prescripteur', await etat() + ' ' + await patient(), '8|SFDE ZEHI|0 SFDE ZEHI/false');
+    await page.evaluate(() => rechercherPrescripteurFiche()); await page.click('#cp-lui-meme');
+    await page.evaluate(async () => { window.showConfirmModal = async () => true; window.confirm = () => true; await newPatient(); });
+    r.check('patient suivant : rien n’est repris', await patient(), '/false');
+    const rouvert = await page.evaluate(async () => {
+      const f = Object.getOwnPropertyNames(window).find(n => typeof window[n] === 'function' && /Afficher la fiche d'identification, masquer la zone/.test(String(window[n])));
+      const rec = getDB()[0]; const garde = [rec.patient, rec.prescripteur_id]; const v = [];
+      for (const seul of [true, false]) {
+        rec.prescripteur_id = 56; rec.patient = { ...garde[0], medecin: 'EXTERNE' }; if (seul) rec.patient.venu_seul = true;
+        await window[f](rec.id); v.push(document.getElementById('p_medecin').value + ':' + validerPrescripteur());
+      }
+      [rec.patient, rec.prescripteur_id] = garde; return v.join(' '); });
+    r.check('dossier rouvert : gardé ; ancien EXTERNE sans nom : à compléter', rouvert, 'EXTERNE:true :false');
+    const modif = await page.evaluate(async () => {
+      const rec = getDB()[0]; rec.prescripteur_id = 12; rec.patient.medecin = 'IDE AJAYI JULIHANA';
+      const recu = []; const vrai = window.updateRecordRemote; window.updateRecordRemote = async (id, x) => { recu.push([x.patient.medecin, x.prescripteur_id, !!x.patient.venu_seul].join('|')); Object.assign(rec, x); return { ...rec }; };
+      const f = Object.getOwnPropertyNames(window).find(n => typeof window[n] === 'function' && /edit-patient-modal-bd'\s*;/.test(String(window[n])));
+      await window[f](rec.id); rechercherPrescripteurModif(); document.querySelector('#cp-lui-meme').click(); await savePatientEdit(rec.id);
+      await window[f](rec.id); await savePatientEdit(rec.id);
+      await window[f](rec.id); document.getElementById('ep_medecin').value = 'IDE ADOUKOU'; await savePatientEdit(rec.id);
+      window.updateRecordRemote = vrai; return recu.join(' ; '); });
+    r.check('fenêtre Modifier : posé, gardé, puis retiré avec un vrai nom', modif, 'EXTERNE|56|true ; EXTERNE|56|true ; IDE ADOUKOU|3|false');
+
     r.section('Modifier un dossier : le lien suit le nom');
     const lien = await page.evaluate(() => { const rec = { prescripteur_id: 12, patient: { medecin: 'IDE AJAYI JULIHANA' } };
       return ['IDE ADOUKOU', 'sf zehi', 'IDE INCONNU', 'IDE  Ajayi Julihana', ''].map(n => prescripteurPourNom(n, rec)).join(); });

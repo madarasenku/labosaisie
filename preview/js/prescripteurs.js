@@ -42,6 +42,8 @@ function onPrescripteurChange() {
   const presc = _prescripteurs.find(p => p.id == id);
   const medEl = document.getElementById('p_medecin');
   if (!medEl) return;
+  if (presc && _estPrescExterne(presc) && estVenuSeul()) return;   // ✅ v13.291 — venu de lui-même : EXTERNE reste
+  marquerVenuSeul(false);
   if (presc && _estPrescExterne(presc)) {
     const v = (medEl.value || '').trim();
     // On efface seulement ce que l'application a elle-même écrit (le nom du
@@ -56,7 +58,7 @@ function onPrescripteurChange() {
 }
 // Une frappe dans la case du nom la fait compter comme SAISIE (plus jamais effacée).
 document.addEventListener('input', e => {
-  if (e.target && e.target.id === 'p_medecin' && e.target.dataset) delete e.target.dataset.auto;
+  if (e.target && e.target.id === 'p_medecin' && e.target.dataset) { delete e.target.dataset.auto; delete e.target.dataset.seul; }
 });
 
 /** Prescripteur obligatoire ; « EXTERNE » exige le nom du prescripteur. Vrai si tout est bon. */
@@ -73,8 +75,9 @@ function validerPrescripteur() {
     return false;
   }
   const presc = (_prescripteurs || []).find(p => p.id == sel.value);
+  if (_estPrescExterne(presc) && estVenuSeul()) return true;      // ✅ v13.291
   if (_estPrescExterne(presc) && (!nom || /^externe$/i.test(nom))) {
-    toast('Prescripteur externe : saisissez son nom (obligatoire)', 'err');
+    toast('Prescripteur externe : saisissez son nom, ou choisissez « Venu de lui-même »', 'err');
     try { med && med.focus(); } catch (e) {}
     return false;
   }

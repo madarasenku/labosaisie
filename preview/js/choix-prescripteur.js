@@ -9,8 +9,20 @@
    • « sf zehi », « Zéhi », « amongoua » trouvent SFDE ZEHI et SFDE AMANGOUA :
      accents, titres mal écrits et une faute de frappe sont acceptés.
    • Nom absent de la liste : un geste le met en EXTERNE, nom écrit.
+   • ✅ v13.291 — Patient sans prescripteur : bouton « Venu de lui-même ».
+     Le bulletin porte EXTERNE (demande de l'administrateur), et la base ne
+     calcule pas de ristourne sur ce mot. Le repère patient.venu_seul distingue
+     ce cas d'un nom oublié, toujours refusé à l'enregistrement.
    ═══════════════════════════════════════════════════════════════ */
 
+// Case du nom : « EXTERNE » y est permis seulement si le patient est venu seul.
+function marquerVenuSeul(oui) {
+  const med = document.getElementById('p_medecin');
+  if (!med) return;
+  if (oui) { med.value = 'EXTERNE'; med.dataset.seul = '1'; delete med.dataset.auto; } else delete med.dataset.seul;
+}
+const estVenuSeul = () => { const med = document.getElementById('p_medecin');
+  return !!med && med.dataset.seul === '1' && /^externe$/i.test(med.value.trim()); };
 const _cpSimple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toUpperCase().replace(/[’'`]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
 // Titres : « SF », « SF DE », « SF. » → SFDE ; « DOCTEUR » → DR.
@@ -53,7 +65,7 @@ function _cpFrequence() {
   return f;
 }
 
-/** Ouvre la recherche. onChoix(prescripteur, nomLibre) — nomLibre : externe hors liste. */
+/** Ouvre la recherche. onChoix(prescripteur, nomLibre, venuSeul) — nomLibre : externe hors liste. */
 function ouvrirChoixPrescripteur(onChoix) {
   const vieux = document.getElementById('modal-presc-choix');
   if (vieux) vieux.remove();
@@ -66,6 +78,8 @@ function ouvrirChoixPrescripteur(onChoix) {
     + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="modal-title" style="margin:0;flex:1">Prescripteur</div>'
     + '<button type="button" class="btn btn-outline" data-fermer style="padding:6px 12px">Fermer</button></div>'
     + '<input id="cp-recherche" class="modal-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Tapez quelques lettres : AMA, ZEHI…" style="font-size:16px;padding:12px;flex:none">'
+    + (externe ? '<button type="button" id="cp-lui-meme" class="btn btn-outline" style="flex:none;display:block;margin-top:10px;width:100%;min-height:48px;padding:8px 12px;text-align:left">'
+      + '<b style="display:block">Venu de lui-même</b><span style="display:block;font-size:12px;color:var(--text-muted);font-weight:400">Aucun prescripteur : EXTERNE sur le bulletin</span></button>' : '')
     + '<div id="cp-info" style="font-size:12px;color:var(--text-muted);margin:8px 2px 6px;flex:none"></div>'
     + '<div id="cp-liste" style="overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0"></div></div>';
   document.body.appendChild(m);
@@ -94,6 +108,8 @@ function ouvrirChoixPrescripteur(onChoix) {
       + '</button>').join('');
     surligner();
   };
+  const lui = m.querySelector('#cp-lui-meme');
+  if (lui) lui.addEventListener('click', () => { fermer(); onChoix(externe, '', true); });
   champ.addEventListener('input', afficher);
   champ.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pos = Math.max(0, Math.min(choix.length - 1, pos + (e.key === 'ArrowDown' ? 1 : -1))); surligner(); }
@@ -113,8 +129,9 @@ function rechercherPrescripteurFiche() {
   const sel = document.getElementById('p_prescripteur_id');
   if (!sel || sel.disabled) return;
   if (!(_prescripteurs || []).length) { toast('Liste des prescripteurs non chargée : écrivez le nom dessous', 'err'); return; }
-  ouvrirChoixPrescripteur((p, libre) => {
+  ouvrirChoixPrescripteur((p, libre, seul) => {
     const med = document.getElementById('p_medecin');
+    marquerVenuSeul(seul);
     if (libre && med) { med.value = libre; delete med.dataset.auto; }
     sel.value = String(p.id);
     sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -126,8 +143,9 @@ function rechercherPrescripteurFiche() {
 function rechercherPrescripteurModif() {
   const champ = document.getElementById('ep_medecin');
   if (!champ || !(_prescripteurs || []).length) return;
-  ouvrirChoixPrescripteur((p, libre) => {
-    champ.value = libre || (_estPrescExterne(p) ? '' : p.nom);
+  ouvrirChoixPrescripteur((p, libre, seul) => {
+    champ.value = seul ? 'EXTERNE' : libre || (_estPrescExterne(p) ? '' : p.nom);
+    if (seul) champ.dataset.seul = '1'; else delete champ.dataset.seul;
     if (!champ.value) { champ.placeholder = 'NOM DU PRESCRIPTEUR EXTERNE'; champ.focus(); }
   });
 }
