@@ -159,6 +159,8 @@ document.addEventListener('keydown', e => {
     if (['view-saisie', 'view-comptes'].some(id => _visible(document.getElementById(id)))) return false;
     // ✅ v13.255 — Fenêtres, saisie en série, enregistrement : règle partagée (supabase-db.js).
     if (typeof saisieEnCoursAEcran === 'function' && saisieEnCoursAEcran()) return false;
+    // ✅ v13.292 — Des résultats tapés en série attendent dans leur onglet.
+    if (typeof _grilleModifiee !== 'undefined' && _grilleModifiee) return false;
     return true;
   }
   function _tenterMajAuto() {

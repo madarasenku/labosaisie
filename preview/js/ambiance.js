@@ -10,6 +10,7 @@
   const VUES = {
     accueil:    ['Accueil', 'Vue d’ensemble du laboratoire'],
     saisie:     ['Nouvelle saisie', 'Identifiez le patient, cochez les examens, enregistrez la fiche.'],
+    serie:      ['Saisie en série', 'Plusieurs patients, tous leurs résultats sur une page.'],
     historique: ['Historique', 'Dossiers, encaissements et résultats de la journée de service.'],
     stats:      ['Statistiques', 'Activité et recettes sur la période choisie.'],
     comptes:    ['Comptes', 'Utilisateurs, tarifs et réglages.'],

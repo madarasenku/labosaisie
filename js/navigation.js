@@ -11,8 +11,9 @@ function showView(v) {
   if (v !== 'saisie') _caisseNewPatientMode = false;
   // ✅ v13.33 — Le caissier ne peut pas accéder à la saisie ni aux comptes
   // ✅ v13.37 — Le spectateur non plus (lecture caisse uniquement)
-  if (isSpectateur() && (v === 'saisie' || v === 'comptes')) return;
+  if (isSpectateur() && (v === 'saisie' || v === 'serie' || v === 'comptes')) return;
   if (isCaissier() && v === 'comptes') return;
+  if (isCaissier() && v === 'serie') return;
   // Caissier : saisie autorisée UNIQUEMENT pour enregistrer un nouveau patient
   // (facture), via le bouton dédié de la caisse.
   if (isCaissier() && v === 'saisie' && !_caisseNewPatientMode) return;
@@ -31,6 +32,7 @@ function showView(v) {
   const allViews = [
     { id: 'view-accueil',      show: v === 'accueil' },
     { id: 'view-saisie',       show: v === 'saisie' },
+    { id: 'view-serie',        show: v === 'serie' },            // ✅ v13.292
     { id: 'view-historique',   show: v === 'historique' },
     { id: 'view-stats',        show: v === 'stats' },
     { id: 'view-comptes',      show: v === 'comptes' },
@@ -64,7 +66,7 @@ function showView(v) {
     if (_mtb) {
       const _noSaisie = (typeof isCaissier === 'function' && isCaissier())
                      || (typeof isSpectateur === 'function' && isSpectateur());
-      _mtb.querySelectorAll('[data-view="saisie"], .mtb-fab').forEach(b => b.style.display = _noSaisie ? 'none' : '');
+      _mtb.querySelectorAll('[data-view="serie"], .mtb-fab').forEach(b => b.style.display = _noSaisie ? 'none' : '');
       _mtb.querySelectorAll('button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     }
   } catch (e) {}
@@ -111,7 +113,7 @@ function showView(v) {
   // rechargement, au lieu de toujours retomber sur « Nouveau patient ».
   // On ne retient QUE les vues de travail : ni les Comptes (réglages admin),
   // ni surtout le Cahier jaune — le restaurer révélerait la seconde porte.
-  if (['saisie','historique','stats','caisse'].includes(v)) {
+  if (['saisie','serie','historique','stats','caisse'].includes(v)) {
     try { localStorage.setItem('labo_vue_courante', v); } catch (e) {}
   }
 }
