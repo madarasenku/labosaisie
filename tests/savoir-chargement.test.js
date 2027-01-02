@@ -29,6 +29,11 @@ const BASE = (process.env.CIBLE || '/index.html').replace(/\/index\.html$/, '');
   r.check('une fiche revient 4 jours de suite, puis laisse la place', f.revue, true);
   r.check('toutes passent, chacune 4 jours', f.presence, true);
   r.check('aucune dose de médicament', f.dose || 'aucune', 'aucune');
+  const g = await page.evaluate(() => { const noms = h => { const d = document.createElement('div'); d.innerHTML = __savoir.carteHtml(h); return [...d.querySelectorAll('.sv-l b')].map(b => b.textContent).join(', '); }, P = __savoir.F.filter(x => x[0] === 'Prélèvement');
+    return { n: P.length >= 12, geste: [...new Set(P.map(noms))].join(' | '), autre: noms(__savoir.F[0]), tot: __savoir.F.slice(0, 5).some(x => x[0] === 'Prélèvement') }; });
+  r.check('les prélèvements sont expliqués, dès les premiers jours', g.n && g.tot, true);
+  r.check('un geste se lit : avant, le geste, à éviter', g.geste, 'Avant, Le geste, À éviter');
+  r.check('les autres fiches gardent leur forme', g.autre, 'À retenir, Causes, Que faire');
 
   r.section('Au démarrage');
   let laisser; const porte = new Promise(ok => { laisser = ok; });
