@@ -33,7 +33,7 @@ function toast(msg, type='') {
 const _ANO_FILE_KEY = 'labo_anomalies_attente';
 const _anoRecents = new Map();          // anti-doublon : même message, même écran
 let _anoEnvoi = false;
-const _ANO_VUES = { 'view-accueil': 'Accueil', 'view-saisie': 'Nouvelle saisie', 'view-historique': 'Historique',
+const _ANO_VUES = { 'view-accueil': 'Accueil', 'view-saisie': 'Nouvelle saisie', 'view-serie': 'Saisie en série', 'view-historique': 'Historique',
   'view-stats': 'Statistiques', 'view-comptes': 'Comptes', 'view-caisse': 'Caisse', 'view-caisse-user': 'Caisse',
   'view-cahier': 'Cahier' };
 function _contexteAnomalie() {
@@ -441,6 +441,8 @@ function updateUserBadge() {
   // ✅ v13.33 — Caissier : masquer la nav "Nouvelle saisie" et afficher un message
   const saisieNavBtn = document.querySelector('header .nav-btn[data-view="saisie"]');
   if (saisieNavBtn) saisieNavBtn.style.display = (isCaissier() || isSpectateur()) ? 'none' : '';
+  const serieNavBtn = document.getElementById('btn-nav-serie');   // ✅ v13.292
+  if (serieNavBtn) serieNavBtn.style.display = (isCaissier() || isSpectateur()) ? 'none' : '';
   const exportAllBtn = document.querySelector('header .nav-btn[onclick="exportAllExcel()"]');
   // ✅ v13.231 — Agent : écran minimal. On ne garde que « Nouvelle saisie » et
   // « Historique ». L'agent n'a plus besoin des onglets Statistiques, Caisse ni
@@ -472,10 +474,11 @@ function restaurerDerniereVue() {
   const permises = (isCaissier() || isSpectateur())
     ? ['historique','stats','caisse']
     : estAgent
-      ? ['saisie','historique']
-      : ['saisie','historique','stats','caisse'];   // admin
+      ? ['saisie','serie','historique']
+      : ['saisie','serie','historique','stats','caisse'];   // admin
   let v = null;
   try { v = localStorage.getItem('labo_vue_courante'); } catch (e) {}
+  if (v === 'serie' && permises.includes(v)) { ouvrirOngletSerie(); return; }
   if (v && permises.includes(v)) { showView(v); return; }
   // À défaut : le point de départ habituel de chaque rôle. L'admin arrive sur
   // son tableau de bord Kiosque (accueil) ; l'agent sur l'historique (son hub).

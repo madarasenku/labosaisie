@@ -29,6 +29,17 @@ function _geResultDeDensite(densStr) {
   if (isNaN(d)) return '';
   return d > 0 ? 'Positif' : 'Négatif';
 }
+// ✅ v13.292 — Goutte épaisse du formulaire : « Négatif » vide densité, espèce,
+//   parasitémie et stade ; une densité > 0 remet « Positif ». Un compte rendu ne
+//   peut plus porter les deux (« Négatif », densité 200).
+document.addEventListener('change', e => {
+  const id = e.target && e.target.id, v = x => document.getElementById(x);
+  if (id === 'ge_result' && e.target.value === 'Négatif') {
+    if (v('ge_densite') && parseFloat(v('ge_densite').value) > 0) v('ge_densite').value = '';
+    ['ge_espece', 'ge_para', 'ge_stade'].forEach(x => { if (v(x)) v(x).value = ''; });
+  }
+  if (id === 'ge_densite' && parseFloat(e.target.value) > 0 && v('ge_result')) v('ge_result').value = 'Positif';
+});
 // Dilutions du Widal (identiques au formulaire).
 const _WIDAL_OPTS = [['', '—']].concat(
   (typeof WIDAL_DILUTIONS !== 'undefined' ? WIDAL_DILUTIONS : ['Non réalisé', 'Négatif', '1/40', '1/80', '1/160', '1/320'])
@@ -92,6 +103,9 @@ const GRILLE_EXAMS = {
       const dens = document.getElementById('g_' + id + '_ge_gedens');
       const res  = document.getElementById('g_' + id + '_ge_geres');
       if (!dens || !res) return;
+      // ✅ v13.292 — « Négatif » choisi à la main : la densité s'efface, au lieu
+      //   de remettre « Positif » sous les doigts de l'agent.
+      if (document.activeElement === res && res.value === 'Négatif' && parseFloat(dens.value) > 0) dens.value = '';
       const v = _geResultDeDensite(dens.value);
       if (v) res.value = v; // densité saisie → impose le résultat (sinon choix manuel conservé)
     },
@@ -359,15 +373,40 @@ function _grilleValVide(v) {
   return false;
 }
 
-function _grilleFusionType(baseType, res) {
+// ✅ v13.292 — effaces : clés dont l'agent a VIDÉ la case d'une valeur déjà
+//   enregistrée. Avant, la case vide était prise pour « non saisie » : l'ancienne
+//   valeur restait dans le dossier et s'imprimait.
+function _grilleFusionType(baseType, res, effaces) {
   const out = Object.assign({}, baseType || {});
   Object.keys(res || {}).forEach(k => {
     if (!_grilleValVide(res[k])) out[k] = res[k];     // valeur saisie → écrase / ajoute
     else if (!(k in out)) out[k] = res[k];            // analyte absent → conserve la coquille vide
     // sinon (res vide ET base présent) → on GARDE l'existant.
   });
+  (effaces || []).forEach(k => { out[k] = (res && k in res) ? res[k] : ''; });
+  if (out['GE - Résultat'] === 'Négatif') {
+    ['GE - Espèce', 'GE - Parasitémie (%)', 'GE - Stade'].forEach(k => { if (out[k]) out[k] = ''; });
+    if (parseFloat(out['GE - Densité parasitaire (/µL)']) > 0) out['GE - Densité parasitaire (/µL)'] = '';
+  }
   return out;
 }
+
+// ✅ v13.292 — La série se sert des cases de « Nouvelle saisie » pour calculer.
+//   On les remet ensuite comme elles étaient : une fiche commencée dans l'autre
+//   onglet garde son âge, son sexe, ses examens cochés et ses résultats.
+function _formulaireIntact(fn) {
+  const avant = [...document.querySelectorAll('#view-saisie input, #view-saisie select, #view-saisie textarea')]
+    .filter(el => el.type !== 'file').map(el => [el, el.value, el.checked, el.getAttribute('data-auto')]);
+  try { return fn(); }
+  finally {
+    avant.forEach(([el, v, c, auto]) => {
+      if (el.value !== v) el.value = v;
+      if (el.checked !== c) el.checked = c;
+      if (el.getAttribute('data-auto') !== auto) { if (auto === null) el.removeAttribute('data-auto'); else el.setAttribute('data-auto', auto); }
+    });
+  }
+}
+let _grilleEffaces = [];   // clés vidées, pour le dernier examen construit
 
 // Fiches validées dans la fenêtre, en attente d'enregistrement : { dossier: { examen: résultats } }.
 let _grilleFiches = {};
@@ -380,6 +419,10 @@ function _grilleCellules(cfg, dossId, examKey) {
   return cells;
 }
 function grilleBuildResults(cfg, dossId, sexe, age, examKey) {
+  _grilleEffaces = [];
+  return _formulaireIntact(() => _grilleConstruire(cfg, dossId, sexe, age, examKey));
+}
+function _grilleConstruire(cfg, dossId, sexe, age, examKey) {
   if (cfg.fiche) return Object.assign({}, (_grilleFiches[dossId] || {})[examKey || _grilleKey] || {});
   if (cfg.build) return cfg.build(_grilleCellules(cfg, dossId, examKey || _grilleKey));
   const tab = _TYPE_TO_TAB[cfg.type] || 'hema';
@@ -416,10 +459,29 @@ function grilleBuildResults(cfg, dossId, sexe, age, examKey) {
     const el = document.getElementById(c.dom);
     if (el) { el.value = val; try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {} }
   });
-  if (cfg.postSet) { try { cfg.postSet(); } catch (e) {} }
-  if (cfg.type === 'Hématologie') { if (typeof calcConstantes === 'function') calcConstantes(); if (typeof calcFLAbsolues === 'function') calcFLAbsolues(); }
-  if (typeof ensureInterpFresh === 'function') ensureInterpFresh(cfg.type);
-  return collectResults(cfg.type);
+  const recolter = () => {
+    if (cfg.postSet) { try { cfg.postSet(); } catch (e) {} }
+    if (cfg.type === 'Hématologie') { if (typeof calcConstantes === 'function') calcConstantes(); if (typeof calcFLAbsolues === 'function') calcFLAbsolues(); }
+    if (typeof ensureInterpFresh === 'function') ensureInterpFresh(cfg.type);
+    return collectResults(cfg.type);
+  };
+  const res = recolter();
+  // Cases préremplies puis vidées : quelles clés en dépendent ? On pose une valeur
+  // d'essai dans la case et on regarde ce qui change (interprétations comprises).
+  cfg.cols.forEach(c => {
+    const src = document.getElementById('g_' + dossId + '_' + (examKey || _grilleKey) + '_' + c.k);
+    const el = c.dom && document.getElementById(c.dom);
+    if (!src || !el || !src.dataset.avant || String(src.value).trim() !== '') return;
+    const essai = _formulaireIntact(() => {
+      el.value = src.dataset.avant;
+      ['input', 'change'].forEach(t => { try { el.dispatchEvent(new Event(t, { bubbles: true })); } catch (e) {} });
+      return recolter();
+    });
+    Object.keys(essai || {}).forEach(k => {
+      if (JSON.stringify(essai[k]) !== JSON.stringify((res || {})[k]) && !_grilleEffaces.includes(k)) _grilleEffaces.push(k);
+    });
+  });
+  return res;
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -764,7 +826,7 @@ function grilleVerifierFiches() {
     _grilleFichesEnCours = null;
     if (!change) return;
     const cont = document.getElementById('grille-serie');
-    if (cont && cont.style.display !== 'none') { try { grilleRender(); } catch (e) {} }
+    if (cont && cont.style.display !== 'none' && !_grilleModifiee) { try { grilleRender(); } catch (e) {} }
     if (typeof majBoutonASaisir === 'function') { try { majBoutonASaisir(); } catch (e) {} }
   }, () => { _grilleFichesEnCours = null; });
   return _grilleFichesEnCours;
@@ -859,14 +921,14 @@ async function ouvrirResultatsASaisir(cat) {
   _grilleHorsListe = [];
   _grilleSemaineRef = null;         // semaine en cours
   _grilleToutesSemaines = false;
-  try { if (typeof showView === 'function') showView('saisie'); } catch (e) {}
+  _grilleReglagesAvant = null;
   await ouvrirGrille(_grilleKey, { aSaisir: true });
   grilleVerifierHorsSerie();        // cultures : vérifiées en arrière-plan, puis réaffichées
 }
 
 // Formulaire complet pour un dossier hors grille (culture…).
 async function grilleOuvrirComplet(id) {
-  const cont = document.getElementById('grille-serie'); if (cont) cont.style.display = 'none';
+  _grilleModifiee = false;
   _grilleModeASaisir = false; _grilleCategorie = ''; _grilleRetourVue = ''; _grilleDate = null;
   try { if (typeof showView === 'function') showView('saisie'); } catch (e) {}
   if (typeof fillAllResults === 'function') await fillAllResults(id);
@@ -957,15 +1019,17 @@ async function ouvrirGrille(key, opts) {
     _grilleModeASaisir = false; _grilleCategorie = ''; _grilleRetourVue = '';
   }
   _grilleFocusId = null;   // entrée normale : liste complète (pas de dossier ciblé)
+  if (!(opts && opts.dossier)) _grilleRendreReglages();
   if (key && GRILLE_EXAMS[key]) _grilleKey = key;
   if (_grilleDate === null) {
     try { _grilleDate = _grilleJourLocal(); } catch (e) { _grilleDate = ''; }
   }
   const cont = document.getElementById('grille-serie');
   if (!cont) return;
-  ['fiche-identification', 'zone-saisie'].forEach(id => {
-    const el = document.getElementById(id); if (el) el.style.display = 'none';
-  });
+  // ✅ v13.292 — La série a son propre onglet : la fiche en cours dans
+  //   « Nouvelle saisie » reste telle quelle.
+  const vue = _grilleVueVisible();
+  if (vue !== 'serie') { _grilleVueAvant = vue; try { showView('serie'); } catch (e) {} }
   cont.style.display = '';
   // ✅ v13.173 — RECHARGER la base AVANT d'afficher. Sans ça, entrer dans la saisie en
   //   série juste après la connexion (cache pas encore peuplé) montrait une
@@ -984,6 +1048,40 @@ async function ouvrirGrille(key, opts) {
 }
 function ouvrirGrilleNFS() { ouvrirGrille('nfs'); }
 
+function _grilleVueVisible() {
+  const el = [...document.querySelectorAll('main > [id^="view-"]')].find(e => e.style.display !== 'none');
+  return el ? el.id.replace('view-', '').replace('caisse-user', 'caisse') : '';
+}
+function _grilleRendreReglages() {
+  if (!_grilleReglagesAvant) return;
+  [_grilleInclureSaisis, _grilleInclureReception, _grilleInclureMasquees, _grilleDate] = _grilleReglagesAvant;
+  _grilleReglagesAvant = null;
+}
+// ✅ v13.292 — Onglet « Saisie en série ». Des cases déjà tapées et pas encore
+//   enregistrées ? On les retrouve telles quelles. Sinon la liste est remise à
+//   jour par la synchronisation (légère), sans retélécharger tous les dossiers.
+async function ouvrirOngletSerie() {
+  if (typeof isSpectateur === 'function' && isSpectateur()) { toast('Lecture seule', 'err'); return; }
+  const cont = document.getElementById('grille-serie');
+  if (!cont) return;
+  const vue = _grilleVueVisible();
+  if (vue !== 'serie') _grilleVueAvant = vue;
+  showView('serie');
+  cont.style.display = '';
+  if (_grilleModifiee && cont.innerHTML) return;
+  if (_grilleModeASaisir && _grilleDate === '') _grilleDate = null;
+  _grilleModeASaisir = false; _grilleCategorie = ''; _grilleRetourVue = ''; _grilleFocusId = null;
+  _grilleRendreReglages();
+  if (_grilleDate === null) _grilleDate = _grilleJourLocal();
+  grilleRender();
+  window.scrollTo({ top: 0 });
+  try {
+    await refreshDB();                              // rien à faire si la liste est déjà là
+    if (typeof synchroniserPostes === 'function') await synchroniserPostes();
+  } catch (e) { /* réseau : la liste affichée reste valable */ }
+  if (!_grilleModifiee && _grilleVueVisible() === 'serie' && _grilleFocusId == null && !_grilleModeASaisir) grilleRender();
+}
+
 // ✅ MODIFIER UN RÉSULTAT — passe TOUJOURS par la saisie en série (choix « série
 //   uniquement » : on évite la page un-patient qui plantait). On ouvre la grille
 //   centrée sur ce seul dossier, avec « déjà saisis » activé pour rouvrir et
@@ -993,6 +1091,7 @@ async function ouvrirGrilleDossier(id) {
   let rec = null; try { rec = getDB().find(r => r.id === id) || null; } catch (e) {}
   // Détail complet d'abord : un dossier abîmé se reconnaît à ses résultats.
   if (rec) { try { if (typeof ensureFull === 'function') await ensureFull(rec); } catch (e) {} }
+  if (!_grilleReglagesAvant) _grilleReglagesAvant = [_grilleInclureSaisis, _grilleInclureReception, _grilleInclureMasquees, _grilleDate];
   _grilleFocusId = id;
   _grilleInclureSaisis = true;            // rouvrir les valeurs déjà enregistrées
   _grilleInclureReception = true;         // ne pas exclure un dossier « réception seule »
@@ -1004,9 +1103,7 @@ async function ouvrirGrilleDossier(id) {
     const exs = rec ? grilleExamsDuDossier(rec) : [];
     if (exs.length) { _grilleKey = exs[0]; _grilleMobileExam = exs[0]; }
   } catch (e) {}
-  // La série vit dans la vue « saisie » : s'y rendre d'abord si besoin.
-  try { if (typeof showView === 'function') showView('saisie'); } catch (e) {}
-  await ouvrirGrille(_grilleKey);
+  await ouvrirGrille(_grilleKey, { dossier: true });
   _grilleFocusId = id;                     // ouvrirGrille l'a remis à null : on le repose
   // ouvrirGrille a rechargé la liste (fiches « légères ») : redonner le détail
   // à ce dossier, sans quoi un dossier abîmé n'aurait plus d'examen visible.
@@ -1015,17 +1112,17 @@ async function ouvrirGrilleDossier(id) {
 }
 function fermerGrille() {
   _grilleFocusId = null;
-  const retour = _grilleRetourVue;
+  const retour = _grilleRetourVue || _grilleVueAvant || 'saisie';
+  _grilleModifiee = false;
+  _grilleRendreReglages();
   if (_grilleModeASaisir) {                // quitter « Résultats à saisir »
     if (_grilleDate === '') _grilleDate = null;   // la prochaine grille reprend « aujourd'hui »
     _grilleModeASaisir = false; _grilleCategorie = ''; _grilleRetourVue = '';
   }
   const cont = document.getElementById('grille-serie');
-  if (cont) cont.style.display = 'none';
-  const fiche = document.getElementById('fiche-identification');
-  if (fiche) fiche.style.display = '';
-  // Retour là où l'on était (l'Historique), au lieu de laisser sur « Nouvelle saisie ».
-  if (retour && typeof showView === 'function') { try { showView(retour); } catch (e) {} }
+  if (cont) { cont.style.display = 'none'; cont.innerHTML = ''; }
+  // Retour là où l'on était (l'Historique le plus souvent).
+  try { showView(retour); } catch (e) {}
 }
 function grilleSetDate(v) { _grilleDate = v || ''; grilleRender(); }
 function grilleToggleReception(on) { _grilleInclureReception = !!on; grilleRender(); }
@@ -1041,6 +1138,9 @@ function grilleChangeExam(key) { if (GRILLE_EXAMS[key]) { _grilleKey = key; gril
 //   que masquer les colonnes des autres examens.
 let _grilleMobileExam = '';
 let _grilleMobileHooked = false;
+let _grilleModifiee = false;       // ✅ v13.292 — des cases tapées, pas encore enregistrées
+let _grilleVueAvant = '';          // onglet d'où l'on a ouvert la série
+let _grilleReglagesAvant = null;   // filtres de la liste, pendant la correction d'UN dossier
 function grilleMobileExam(k) { _grilleMobileExam = k || ''; _grilleApplyMobileExam(); }
 function _grilleMobileActif() {
   try { return window.matchMedia('(max-width:640px)').matches; }
@@ -1079,6 +1179,7 @@ function grilleRender() {
   if (!cont) return;
   _grilleEnsureAuto();
   _grilleSelForce = {};
+  _grilleModifiee = false;
   const doss = grilleDossiers();
   const cols = grilleColonnes(doss);
   // Examen choisi pour la vue mobile « un examen à la fois » (déroulante en haut).
@@ -1126,7 +1227,7 @@ function grilleRender() {
     + '<span style="font-size:13px;color:var(--text-muted)">' + doss.length + ' patient(s) · '
     + '<span id="grille-selcount" style="font-weight:700;color:var(--cpmi-deep)">0</span> coché(s)</span></div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
-    + '<button class="btn btn-outline" style="font-size:13px" onclick="fermerGrille()">← Retour</button>'
+    + (_grilleModeASaisir ? '<button class="btn btn-outline" style="font-size:13px" onclick="fermerGrille()">← Retour</button>' : '')   // onglet : rien à quitter
     + (_grilleDernierLot.length
         ? '<button class="btn btn-outline" style="font-size:13px;padding:9px 14px" onclick="grilleImprimerLot()">🖨️ Imprimer le lot (' + _grilleDernierLot.length + ')</button>' : '')
     + '<button class="btn btn-outline" style="font-size:13px;padding:9px 14px;border-color:#15803d;color:#15803d" onclick="grilleSaveAndPrint()">💾🖨️ Enreg. + Imprimer</button>'
@@ -1271,7 +1372,7 @@ async function grillePrefillSaisis(doss) {
     // Regrouper les examens saisis par type d'analyse (un chargement par type).
     const parType = {};
     saisis.forEach(k => { const cfg = GRILLE_EXAMS[k]; if (cfg) (parType[cfg.type] = parType[cfg.type] || []).push(k); });
-    Object.keys(parType).forEach(type => {
+    _formulaireIntact(() => Object.keys(parType).forEach(type => {
       const tab = _TYPE_TO_TAB[type] || 'hema';
       if (typeof ensurePanelBuilt === 'function') { try { ensurePanelBuilt(tab); } catch (e) {} }
       clearForm();
@@ -1292,10 +1393,10 @@ async function grillePrefillSaisis(doss) {
         GRILLE_EXAMS[k].cols.forEach(c => {
           const cell = document.getElementById('g_' + r.id + '_' + k + '_' + c.k);
           const src = c.dom ? document.getElementById(c.dom) : null;
-          if (cell && src && String(src.value).trim() !== '') { cell.value = src.value; prefilled = true; }
+          if (cell && src && String(src.value).trim() !== '') { cell.value = src.value; cell.dataset.avant = src.value; prefilled = true; }
         });
       });
-    });
+    }));
   }
   // Rafraîchir les compteurs/indices sans cocher automatiquement les lignes.
   if (prefilled) { try { grilleUpdateSelCount(); grilleUpdateHint(); } catch (e) {} }
@@ -1363,6 +1464,7 @@ function grilleRowHasAny(id) {
   }));
 }
 function grilleCellChange(id) {
+  _grilleModifiee = true;
   // ✅ v13.157 — Déductions inter-colonnes (ex. GE : résultat depuis la densité).
   grilleExamsEditables(_grilleDossier(id) || {}).forEach(k => {
     const cfg = GRILLE_EXAMS[k];
@@ -1437,7 +1539,7 @@ async function grilleSaveAll() {
           });
           if (!rempli) return;
           const res = grilleBuildResults(cfg, id, record.patient?.sexe, record.patient?.age, k);
-          newRes[cfg.type] = _grilleFusionType(newRes[cfg.type], res);
+          newRes[cfg.type] = _grilleFusionType(newRes[cfg.type], res, _grilleEffaces);
           types.add(cfg.type); marque[k] = true; touche = true;
         });
         if (!touche) { err++; continue; }
