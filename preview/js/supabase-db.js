@@ -395,10 +395,12 @@ function showLoading(msg) {
   const lb = document.getElementById('loading-label');
   if (lb) lb.textContent = msg || 'Chargement…';
   if (el) el.classList.add('active');
+  if (el && typeof savoirMontrer === 'function') { try { savoirMontrer(el); } catch (e) {} }   // ✅ v13.293 — fiche santé (js/savoir.js)
 }
 function hideLoading() {
   const el = document.getElementById('loading-overlay');
   if (el) el.classList.remove('active');
+  if (el && typeof savoirCacher === 'function') { try { savoirCacher(el); } catch (e) {} }
 }
 
 // ✅ v13.275 — UN SEUL chargement à la fois. Au démarrage, plusieurs écrans
